@@ -8,11 +8,11 @@
 #
 # Vision-language: both quants pin the Q8_0 projector (mmproj), so a node
 # that loads the model takes image input (docs#33; image tokens are prompt
-# tokens, docs#39). Same choice as qwen3.6-35b-a3b, where it was checked
-# on the pinned runtime. THIS projector has not been loaded yet: its hash
-# and size are the API's, but load it with the Q4_K_M weights on the
-# pinned runtime build before this manifest is promoted. The mtp/dflash
-# speculative-decode heads stay uncatalogued (models#5).
+# tokens, docs#39). Same choice as qwen3.6-35b-a3b. Checked 2026-11-29 on
+# llamacpp-b11382-3 (darwin/arm64 metal) with the Q4_K_M weights: the
+# runtime reports vision input, describes test pictures correctly, and
+# repeats its output exactly under a fixed seed at temperature 0. The
+# mtp/dflash speculative-decode heads stay uncatalogued (models#5).
 id: qwen3.8-27b
 display_name: Qwen3.8 27B
 family: qwen3.8
