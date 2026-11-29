@@ -1,11 +1,18 @@
 # Teraflock model manifest — schema/manifest.schema.json
 # sha256/size_bytes verified against the HuggingFace API (ggml-org/Qwen3.8-27B-GGUF), 2026-11-21.
+# mmproj sha256/size_bytes from the same API at the same commit, 2026-11-29.
 # tok_s_estimates are rough single-stream decode estimates, NOT benchmarks.
 #
 # Dense 27.8B on the Qwen3.5 architecture — the current "state-of-the-art
-# laptop size" line. Upstream is a vision-language release; we serve TEXT
-# ONLY (the mmproj sidecar files are deliberately not catalogued — vision
-# needs runtime plumbing the mesh doesn't have yet).
+# laptop size" line.
+#
+# Vision-language: both quants pin the Q8_0 projector (mmproj), so a node
+# that loads the model takes image input (docs#33; image tokens are prompt
+# tokens, docs#39). Same choice as qwen3.6-35b-a3b, where it was checked
+# on the pinned runtime. THIS projector has not been loaded yet: its hash
+# and size are the API's, but load it with the Q4_K_M weights on the
+# pinned runtime build before this manifest is promoted. The mtp/dflash
+# speculative-decode heads stay uncatalogued (models#5).
 id: qwen3.8-27b
 display_name: Qwen3.8 27B
 family: qwen3.8
@@ -30,7 +37,11 @@ quants:
     artifact_url: https://huggingface.co/ggml-org/Qwen3.8-27B-GGUF/resolve/c1869413dece09109e55b7dcc2c77ef382b0d0bd/Qwen3.8-27B-Q4_K_M.gguf
     sha256: d15d4b6de55f662ac40e867702d31afe738d032fa06b829b2b1a21a49d4a48ee
     size_bytes: 19403684480
-    min_vram_mb: 21800
+    mmproj: # vision projector (same file for both quants)
+      url: https://huggingface.co/ggml-org/Qwen3.8-27B-GGUF/resolve/c1869413dece09109e55b7dcc2c77ef382b0d0bd/mmproj-Qwen3.8-27B-Q8_0.gguf
+      sha256: 2e968a6af97ce35d8971890b257b9b7edabf20ad91450501fa53162a19ee33eb
+      size_bytes: 629247008
+    min_vram_mb: 22400 # weights + projector
     min_ram_mb: 28672
     tok_s_estimates: # estimates
       m2-max: { min: 12, max: 21 }
@@ -41,7 +52,11 @@ quants:
     artifact_url: https://huggingface.co/ggml-org/Qwen3.8-27B-GGUF/resolve/c1869413dece09109e55b7dcc2c77ef382b0d0bd/Qwen3.8-27B-Q8_0.gguf
     sha256: 6bc9e7220d8400574fd62df25f04a961cb5cbb0d766cf0118c21c36c0059c35a
     size_bytes: 28595763840
-    min_vram_mb: 32700
+    mmproj: # vision projector (same file for both quants)
+      url: https://huggingface.co/ggml-org/Qwen3.8-27B-GGUF/resolve/c1869413dece09109e55b7dcc2c77ef382b0d0bd/mmproj-Qwen3.8-27B-Q8_0.gguf
+      sha256: 2e968a6af97ce35d8971890b257b9b7edabf20ad91450501fa53162a19ee33eb
+      size_bytes: 629247008
+    min_vram_mb: 33300 # weights + projector
     min_ram_mb: 36864
     tok_s_estimates: # estimates
       m2-max: { min: 8, max: 14 }
