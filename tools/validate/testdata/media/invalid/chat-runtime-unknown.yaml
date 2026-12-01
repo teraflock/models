@@ -1,8 +1,8 @@
 # Test fixture for tools/validate/media_test.go. Not a real model: the id, the
-# URLs, the hashes and the prices are made up (prices come from the test-only
-# table in the test, never from SPEC §7).
+# URLs, the hashes and the prices are made up (prices are USD and come from
+# the test-only table in the test, never from SPEC §7).
 # want: schema
-# want: at '/runtime': value must be 'llamacpp'
+# want: at '/runtime': value must be one of 'llamacpp', 'sdcpp'
 id: test-chat-8b
 display_name: Test Chat 8B
 family: test-chat
@@ -13,7 +13,7 @@ license:
   url: https://example.com/LICENSE
 payout_class: small
 context_length: 8192
-runtime: test-tts
+runtime: mlx
 embeddings: false
 fingerprint_set_id: fp-gen-v1
 price_in_per_mtok: 0.018

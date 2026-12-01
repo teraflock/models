@@ -4,20 +4,24 @@ import (
 	"fmt"
 	"path"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 )
 
 // Media models: text-to-speech (kind speech) and image generation (kind
 // image). The contract is the proto design note 2026-11-30-media-output,
-// section "Catalog (teraflock/models)". They differ from every other
-// manifest in three ways, and each has its rule set here:
+// sections "Catalog (teraflock/models)" and "Runtimes". They differ from
+// every other manifest in three ways, and each has its rule set here:
 //
-//   - they run under a runtime family other than llama.cpp, from artifacts
-//     that need not be GGUF, with further files beside the main one;
 //   - they are priced per unit of work (input characters, output
 //     megapixels), per model, not per token and per class;
-//   - they have no context window, no tok/s and no fingerprint set.
+//   - they have no context window, no tok/s and no fingerprint set, and
+//     their memory figures are a measured footprint;
+//   - a speech model is two GGUFs under llama.cpp (the model, and under
+//     mmproj the decoder and voices); an image model runs under
+//     stable-diffusion.cpp from a diffusion model that need not be a
+//     llama.cpp GGUF, with further files in the runtime's own slots.
 
 // Model kinds, the values of a manifest's `kind`
 // (flock.types.v1.ModelKind).
@@ -29,9 +33,17 @@ const (
 	kindImage     = "image"
 )
 
-// runtimeLlamaCpp is the runtime family of every chat, embedding and
-// decision model, and what an omitted `runtime` means.
+// runtimeLlamaCpp is what an omitted `runtime` means.
 const runtimeLlamaCpp = "llamacpp"
+
+// runtimeKinds is the list of known runtime families and the kinds of
+// model each serves. Any other runtime name is rejected, and so is a
+// model whose kind its runtime does not serve. Adding a family is one
+// line here (and its name in the schema's `runtime` enum).
+var runtimeKinds = map[string][]string{
+	runtimeLlamaCpp: {kindChat, kindEmbedding, kindDecision, kindSpeech}, // llama.cpp
+	"sdcpp":         {kindImage},                                         // stable-diffusion.cpp
+}
 
 // Speech is a speech model's request limits and unit price: what the
 // gateway needs to validate a POST /v1/audio/speech request.
@@ -39,7 +51,7 @@ type Speech struct {
 	Voices     []string `yaml:"voices"`
 	Formats    []string `yaml:"formats"`
 	SampleRate int      `yaml:"sample_rate"`
-	// PricePerMchar is credits per million input characters (SPEC §7).
+	// PricePerMchar is USD per million input characters (SPEC §7).
 	PricePerMchar float64 `yaml:"price_per_mchar"`
 }
 
@@ -50,13 +62,17 @@ type Image struct {
 	Sizes       []string `yaml:"sizes"`
 	DefaultSize string   `yaml:"default_size"`
 	Steps       int      `yaml:"steps"`
-	Guidance    float64  `yaml:"guidance"`
-	Formats     []string `yaml:"formats"`
-	// PricePerMegapixel is credits per output megapixel (SPEC §7).
+	// Guidance is the classifier-free scale. DistilledGuidance is the
+	// guidance input of a guidance-distilled model (FLUX), which keeps
+	// Guidance at 1; nil on a model without that input.
+	Guidance          float64  `yaml:"guidance"`
+	DistilledGuidance *float64 `yaml:"distilled_guidance"`
+	Formats           []string `yaml:"formats"`
+	// PricePerMegapixel is USD per output megapixel (SPEC §7).
 	PricePerMegapixel float64 `yaml:"price_per_megapixel"`
 }
 
-// File is one further file of a speech or image model (a quant's `files`).
+// File is one further file of an image model (a quant's `files`).
 // Field names match flock.types.v1.ArtifactFile so nothing is renamed
 // between YAML, the flat JSON and the wire.
 type File struct {
@@ -67,30 +83,36 @@ type File struct {
 }
 
 // mediaPricing is the SPEC §7 per-model table for speech and image models:
-// model id -> unit price in credits, per million input characters for a
-// speech model (speech.price_per_mchar) and per output megapixel for an
-// image model (image.price_per_megapixel).
+// model id -> unit price in USD (like the token prices; it may be
+// fractional), per million input characters for a speech model
+// (speech.price_per_mchar) and per output megapixel for an image model
+// (image.price_per_megapixel). The control plane converts to credits when
+// it loads the catalog; nothing here is in credits.
 //
 // It is EMPTY on purpose. The rates are not decided (teraflock/docs#48),
 // and a media manifest whose model has no row here fails validation, so no
 // speech or image model can enter the catalog before its rate is in the
 // SPEC. Once SPEC §7 carries the rate, adding the model is one line:
 //
-//	"<model-id>": <rate from SPEC §7>,
+//	"<model-id>": <USD rate from SPEC §7>,
 //
 // The payout share is not in this table: a media model copies the share
 // of its payout_class row (classPricing), like every other model.
 var mediaPricing = map[string]float64{}
 
-// fileRoles maps each role a quant's `files` entry may carry to the kind
-// of model that uses it.
-var fileRoles = map[string]string{
-	"voices":         kindSpeech,
-	"vae":            kindImage,
-	"text_encoder":   kindImage,
-	"text_encoder_2": kindImage,
-	"llm":            kindImage,
+// fileRoles are the roles a quant's `files` entry may carry: the image
+// runtime's own slot names (the VAE, and whichever text encoders the
+// model uses). Only image models have files; a speech model's second file
+// is its mmproj.
+var fileRoles = map[string]bool{
+	"vae":    true,
+	"llm":    true,
+	"clip_l": true,
+	"clip_g": true,
+	"t5xxl":  true,
 }
+
+const fileRoleList = "vae, llm, clip_l, clip_g or t5xxl"
 
 // Formats a media model may list, and the one(s) the public endpoint
 // falls back to when a request names none: /v1/audio/speech answers mp3
@@ -103,17 +125,18 @@ var (
 )
 
 var (
-	// mediaQuantRE is the precision label of a media artifact (f32, fp16,
-	// q8_0). Lower-case only: ModelSpec.id is <id>-<quant lowercased>, so
-	// two labels differing in case would name the same model.
-	mediaQuantRE = regexp.MustCompile(`^[a-z0-9][a-z0-9_]*$`)
+	// imageQuantRE is the precision label of an image artifact (q4_0,
+	// q4_k, fp16): stable-diffusion.cpp has names llama.cpp does not.
+	// Lower-case only: ModelSpec.id is <id>-<quant lowercased>, so two
+	// labels differing in case would name the same model.
+	imageQuantRE = regexp.MustCompile(`^[a-z0-9][a-z0-9_]*$`)
 	// imageSizeRE is "<width>x<height>" in pixels.
 	imageSizeRE = regexp.MustCompile(`^([1-9][0-9]{1,4})x([1-9][0-9]{1,4})$`)
 )
 
-// mediaArtifactExts are the file types a media model's main artifact and
-// files may have.
-var mediaArtifactExts = map[string]bool{".gguf": true, ".safetensors": true, ".onnx": true, ".bin": true}
+// imageArtifactExts are the file types an image model's main artifact and
+// files may have. (A speech model's are GGUF, like every llama.cpp one.)
+var imageArtifactExts = map[string]bool{".gguf": true, ".safetensors": true, ".onnx": true, ".bin": true}
 
 // isMedia reports whether the manifest declares a speech or image model.
 // Only an explicit kind makes one: there is no boolean for these kinds.
@@ -158,11 +181,11 @@ func checkKind(m Manifest) []string {
 			m.Kind, m.Embeddings, m.Decision, m.Kind, want.embeddings, want.decision))
 	}
 
-	// Runtime family. Everything a chat, embedding or decision manifest is
-	// checked for (GGUF, llama.cpp quant names, mmproj) is llama.cpp's.
-	if !m.isMedia() && m.Runtime != "" && m.Runtime != runtimeLlamaCpp {
-		issues = append(issues, fmt.Sprintf("runtime %q: %s models are served by %s — omit runtime or set it to %q",
-			m.Runtime, m.effectiveKind(), runtimeLlamaCpp, runtimeLlamaCpp))
+	// Runtime family: a known one, and one that serves the model's kind.
+	// A node is given a model only when it lists the model's runtime, and
+	// an omitted runtime means llama.cpp.
+	if known {
+		issues = append(issues, checkRuntime(m.Runtime, m.effectiveKind())...)
 	}
 
 	if m.Speech != nil && m.Kind != kindSpeech {
@@ -174,20 +197,37 @@ func checkKind(m Manifest) []string {
 	return issues
 }
 
+// checkRuntime validates a manifest's runtime against runtimeKinds for a
+// model of the given kind.
+func checkRuntime(runtime, kind string) []string {
+	var serving []string // the families that serve this kind
+	for _, name := range sortedKeys(runtimeKinds) {
+		if contains(runtimeKinds[name], kind) {
+			serving = append(serving, name)
+		}
+	}
+	effective := runtime
+	if effective == "" {
+		effective = runtimeLlamaCpp
+	}
+	kinds, known := runtimeKinds[effective]
+	switch {
+	case !known:
+		return []string{fmt.Sprintf("runtime %q is not a known runtime family (%s)", runtime, strings.Join(sortedKeys(runtimeKinds), ", "))}
+	case contains(kinds, kind):
+		return nil
+	case runtime == "":
+		return []string{fmt.Sprintf("%s models must name their runtime family (%s) — omitted means %s, which does not serve them",
+			kind, strings.Join(serving, ", "), runtimeLlamaCpp)}
+	}
+	return []string{fmt.Sprintf("runtime %q does not serve %s models (served by: %s)", runtime, kind, strings.Join(serving, ", "))}
+}
+
 // checkMediaManifest runs the manifest-level rules of a speech or image
-// model: runtime, its block, pricing, and the fields these kinds do not
-// have. Per-quant rules are CheckMediaQuant.
+// model: its block, pricing, and the fields these kinds do not have.
+// The runtime is checkKind's; per-quant rules are CheckMediaQuant.
 func checkMediaManifest(m Manifest) []string {
 	var issues []string
-
-	// A node is given a model only when it lists the model's runtime, and
-	// an omitted runtime means llama.cpp, which serves neither kind.
-	switch m.Runtime {
-	case "":
-		issues = append(issues, fmt.Sprintf("%s models must name their runtime family (omitted means %s, which does not serve them)", m.Kind, runtimeLlamaCpp))
-	case runtimeLlamaCpp:
-		issues = append(issues, fmt.Sprintf("runtime %q does not serve %s models — name the runtime family that does", runtimeLlamaCpp, m.Kind))
-	}
 
 	switch m.Kind {
 	case kindSpeech:
@@ -217,8 +257,8 @@ func checkMediaManifest(m Manifest) []string {
 }
 
 // checkMediaPricing enforces SPEC §7 for a speech or image model: token
-// prices of 0, the unit price of its kind equal to the model's row in
-// mediaPricing, and the payout share of its class. A model without a row
+// prices of 0, the unit price of its kind (USD) equal to the model's row
+// in mediaPricing, and the payout share of its payout_class row. A model without a row
 // is rejected whatever price it carries.
 func checkMediaPricing(m Manifest) []string {
 	var issues []string
@@ -247,10 +287,10 @@ func checkMediaPricing(m Manifest) []string {
 	want, ok := mediaPricing[m.ID]
 	switch {
 	case !ok:
-		issues = append(issues, fmt.Sprintf("pricing: %s model %q has no row in the SPEC §7 media price table — the rate must be added to SPEC §7 first, then as one line to mediaPricing in tools/validate/media.go",
+		issues = append(issues, fmt.Sprintf("pricing: %s model %q has no row in the SPEC §7 media price table — the rate (USD) must be added to SPEC §7 first, then as one line to mediaPricing in tools/validate/media.go",
 			m.Kind, m.ID))
 	case have && !almostEq(got, want):
-		issues = append(issues, fmt.Sprintf("pricing: %s=%g does not match the §7 media price table for %q (want %g)", field, got, m.ID, want))
+		issues = append(issues, fmt.Sprintf("pricing: %s=%g USD does not match the §7 media price table for %q (want %g USD)", field, got, m.ID, want))
 	}
 
 	if class, ok := classPricing[m.PayoutClass]; ok && !almostEq(m.PayoutShare, class.Share) {
@@ -323,6 +363,9 @@ func checkImage(im Image) []string {
 	if im.Guidance < 0 {
 		issues = append(issues, fmt.Sprintf("guidance %g must not be negative", im.Guidance))
 	}
+	if im.DistilledGuidance != nil && *im.DistilledGuidance < 0 {
+		issues = append(issues, fmt.Sprintf("distilled_guidance %g must not be negative", *im.DistilledGuidance))
+	}
 	issues = append(issues, checkFormats(im.Formats, imageFormats, "png or jpeg")...)
 	if len(im.Formats) > 0 && !contains(im.Formats, "png") {
 		issues = append(issues, "formats must include png — a request without output_format gets png")
@@ -364,36 +407,84 @@ func parseImageSize(s string) (w, h int, ok bool) {
 	return w, h, true
 }
 
-// CheckMediaQuant validates one quant of a speech (kind "speech") or image
-// (kind "image") model. It replaces CheckQuant for these kinds: the
-// llama.cpp quant names, the quant-name-in-URL rule, GGUF-only artifacts
-// and the size-derived memory bounds do not apply. What does: a label, a
-// main artifact and files of a known type, every one of them pinned by a
-// sha256 from the artifact host (or the TODO-verify placeholder, exactly
-// as for a GGUF), and a declared footprint.
+// CheckMediaQuant validates one quant of a speech or image model. It
+// replaces CheckQuant for these kinds.
 func CheckMediaQuant(q Quant, kind string) []string {
+	if kind == kindSpeech {
+		return checkSpeechQuant(q)
+	}
+	return checkImageQuant(q)
+}
+
+// checkSpeechQuant validates one quant of a speech model. llama.cpp
+// serves it, so the artifact is held to the llama.cpp rules (canonical
+// quant name, a single .gguf whose URL carries the name, pinned), and the
+// second GGUF, the decoder and voices, sits in mmproj and is required.
+// What differs from CheckQuant: no parts, files or tok_s_estimates, every
+// URL on Hugging Face, and a declared footprint in place of the bounds
+// derived from the artifact size (a 60 MB model peaks far above 4x that).
+func checkSpeechQuant(q Quant) []string {
 	var issues []string
 
-	if !mediaQuantRE.MatchString(q.Quant) {
-		issues = append(issues, fmt.Sprintf("quant label %q must be lower-case letters, digits and underscores (e.g. f32, fp16, q8_0)", q.Quant))
+	if !quantNameRE.MatchString(q.Quant) {
+		issues = append(issues, fmt.Sprintf("quant name %q is not a canonical llama.cpp quant name", q.Quant))
+	}
+	if len(q.Parts) > 0 {
+		issues = append(issues, "parts is not allowed on speech models — one model GGUF (artifact_url) and its mmproj")
+	}
+	if len(q.Files) > 0 {
+		issues = append(issues, "files is not allowed on speech models — the second GGUF (decoder and voices) goes in mmproj")
+	}
+	if len(q.TokS) > 0 {
+		issues = append(issues, "tok_s_estimates: speech models have no tokens per second — drop the field")
+	}
+
+	issues = append(issues, checkSingleFile(q)...)
+	issues = append(issues, prefixAll("artifact_url", checkMediaHost(q.ArtifactURL))...)
+	if q.SizeBytes <= 0 {
+		issues = append(issues, "size_bytes must be positive")
+	}
+
+	if q.Mmproj == nil {
+		issues = append(issues, "mmproj is required on speech models: the second GGUF, which holds the decoder and the voices")
+	} else {
+		issues = append(issues, prefixAll("mmproj", checkMmproj(*q.Mmproj))...)
+		issues = append(issues, prefixAll("mmproj: url", checkMediaHost(q.Mmproj.URL))...)
+	}
+
+	return append(issues, checkFootprint(q)...)
+}
+
+// checkImageQuant validates one quant of an image model. The llama.cpp
+// quant names, the quant-name-in-URL rule, GGUF-only artifacts and the
+// size-derived memory bounds do not apply. What does: a label, a main
+// artifact and files of a known type, every one of them on Hugging Face
+// at a commit and pinned by a sha256 from the artifact host (or the
+// TODO-verify placeholder, exactly as for a GGUF), and a declared
+// footprint.
+func checkImageQuant(q Quant) []string {
+	var issues []string
+
+	if !imageQuantRE.MatchString(q.Quant) {
+		issues = append(issues, fmt.Sprintf("quant label %q must be lower-case letters, digits and underscores (e.g. q4_0, q4_k, fp16)", q.Quant))
 	}
 
 	// llama.cpp-only fields.
 	if len(q.Parts) > 0 {
-		issues = append(issues, fmt.Sprintf("parts is llama.cpp's sharded GGUF series — %s models have one main artifact (artifact_url) and files", kind))
+		issues = append(issues, "parts is llama.cpp's sharded GGUF series — image models have one main artifact (artifact_url) and files")
 	}
 	if q.Mmproj != nil {
-		issues = append(issues, fmt.Sprintf("mmproj is llama.cpp's vision projector — %s models list their further files under files", kind))
+		issues = append(issues, "mmproj is llama.cpp's second-file slot — image models list their further files under files")
 	}
 	if len(q.TokS) > 0 {
-		issues = append(issues, fmt.Sprintf("tok_s_estimates: %s models have no tokens per second — drop the field", kind))
+		issues = append(issues, "tok_s_estimates: image models have no tokens per second — drop the field")
 	}
 
 	// Main artifact.
-	issues = append(issues, prefixAll("artifact_url", checkMediaURL(q.ArtifactURL))...)
+	issues = append(issues, prefixAll("artifact_url", checkImageURL(q.ArtifactURL))...)
 	issues = append(issues, checkPin(q.SHA256, q.SizeBytes)...)
 
-	// Further files: a role the kind uses, once each, and no two files
+	// Further files: a slot the runtime has, once each, and no two files
 	// (main artifact included) with the same basename, because flockd
 	// stores them in one directory under their upstream names.
 	_, mainBase := splitURL(q.ArtifactURL)
@@ -401,18 +492,15 @@ func CheckMediaQuant(q Quant, kind string) []string {
 	roles := map[string]bool{}
 	for i, f := range q.Files {
 		pfx := fmt.Sprintf("files[%d]", i)
-		switch owner, ok := fileRoles[f.Role]; {
-		case !ok:
-			issues = append(issues, fmt.Sprintf("%s: role %q must be voices, vae, text_encoder, text_encoder_2 or llm", pfx, f.Role))
-		case owner != kind:
-			issues = append(issues, fmt.Sprintf("%s: role %q belongs to %s models, not %s", pfx, f.Role, owner, kind))
+		if !fileRoles[f.Role] {
+			issues = append(issues, fmt.Sprintf("%s: role %q must be %s", pfx, f.Role, fileRoleList))
 		}
 		if roles[f.Role] {
 			issues = append(issues, fmt.Sprintf("%s: duplicate role %q — one file per role", pfx, f.Role))
 		}
 		roles[f.Role] = true
 
-		issues = append(issues, prefixAll(pfx+": url", checkMediaURL(f.URL))...)
+		issues = append(issues, prefixAll(pfx+": url", checkImageURL(f.URL))...)
 		issues = append(issues, prefixAll(pfx, checkPin(f.SHA256, f.SizeBytes))...)
 
 		_, base := splitURL(f.URL)
@@ -423,9 +511,15 @@ func CheckMediaQuant(q Quant, kind string) []string {
 		}
 	}
 
-	// The loaded footprint is declared, measured: nothing is derived from
-	// params_b, context_length or the artifact size for these kinds (files
-	// load too, and a runtime may hold weights at another precision).
+	return append(issues, checkFootprint(q)...)
+}
+
+// checkFootprint requires the declared memory figures of a media quant.
+// The loaded footprint is measured at its peak: nothing is derived from
+// params_b, context_length or the artifact size for these kinds (further
+// files load too, and a runtime may hold weights at another precision).
+func checkFootprint(q Quant) []string {
+	var issues []string
 	if q.MinVRAMMB <= 0 {
 		issues = append(issues, "min_vram_mb is required: the measured loaded footprint in VRAM (or unified memory)")
 	}
@@ -435,21 +529,38 @@ func CheckMediaQuant(q Quant, kind string) []string {
 	return issues
 }
 
-// checkMediaURL validates the download URL of a media artifact or file:
-// present, a known file type, and (on Hugging Face) naming a commit.
-func checkMediaURL(raw string) []string {
+// checkImageURL validates the download URL of an image model's artifact
+// or file: present, a known file type, on Hugging Face at a commit.
+func checkImageURL(raw string) []string {
 	if raw == "" {
 		return []string{"is required"}
 	}
 	var issues []string
 	_, base := splitURL(raw)
-	if !mediaArtifactExts[path.Ext(base)] {
+	if !imageArtifactExts[path.Ext(base)] {
 		issues = append(issues, fmt.Sprintf("%q is not a .gguf, .safetensors, .onnx or .bin file", raw))
 	}
+	issues = append(issues, checkMediaHost(raw)...)
 	if msg := checkPinnedRev(raw); msg != "" {
 		issues = append(issues, msg)
 	}
 	return issues
+}
+
+// checkMediaHost requires a media artifact to live on a host that pins a
+// revision, which today means a Hugging Face resolve URL naming a commit.
+// A file on any other host can be replaced under the same name with
+// nothing to compare it against (-verify-remote has no tree API to ask),
+// so no other host is accepted for these kinds. That the revision is a
+// commit is checkPinnedRev's rule, shared with every other artifact.
+func checkMediaHost(raw string) []string {
+	if raw == "" {
+		return nil
+	}
+	if _, ok := parseHFResolve(raw); !ok {
+		return []string{fmt.Sprintf("%q is not a https://huggingface.co/<repo>/resolve/<commit>/<file> URL — speech and image artifacts must come from a host that pins a revision", raw)}
+	}
+	return nil
 }
 
 // checkPin validates the sha256 / size_bytes pair that pins one file: a
@@ -472,4 +583,13 @@ func contains(list []string, s string) bool {
 		}
 	}
 	return false
+}
+
+func sortedKeys[V any](m map[string]V) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
 }

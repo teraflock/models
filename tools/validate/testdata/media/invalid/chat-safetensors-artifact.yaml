@@ -1,6 +1,6 @@
 # Test fixture for tools/validate/media_test.go. Not a real model: the id, the
-# URLs, the hashes and the prices are made up (prices come from the test-only
-# table in the test, never from SPEC §7).
+# URLs, the hashes and the prices are made up (prices are USD and come from
+# the test-only table in the test, never from SPEC §7).
 # want: schema
 # want: at '/quants/0/artifact_url'
 id: test-chat-8b

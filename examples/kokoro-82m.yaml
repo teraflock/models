@@ -3,20 +3,17 @@
 # manifest (schema/manifest.schema.json, kind: speech; README "Speech and
 # image models") and is kept valid by a test in tools/validate.
 #
-# What is real: the upstream URLs and the size_bytes (GitHub release
-# model-files-v1.0, read 2026-11-30), the license, the 24 kHz sample rate.
-# What is a PLACEHOLDER, each marked below:
-#   - every sha256 (TODO-verify: a hash comes from the artifact host or not
-#     at all);
-#   - the price (SPEC §7 has no speech rate; the validator refuses any
-#     speech model until its row exists);
-#   - the runtime family (not decided);
-#   - min_vram_mb / min_ram_mb (must be measured on the runtime);
-#   - the formats (whatever the runtime turns out to encode).
+# Real: the artifacts. URLs name the upstream commit; sha256 and size_bytes
+# are the Hugging Face tree API's lfs.oid / lfs.size at that commit, read
+# 2026-11-30. The voices are the English ones among the 54 `voice.*` tensors
+# the repo's convert.log lists at the same commit.
+# PLACEHOLDER: the price. SPEC §7 has no speech rate, and the validator
+# refuses any speech model until its row exists.
 #
-# Before this becomes catalog/kokoro-82m.yaml: a GitHub release asset can be
-# replaced under the same name and -verify-remote has no tree API to check
-# it against, so a real entry wants a host that pins a revision.
+# llama.cpp serves it (runtime omitted = llamacpp): the model GGUF is the
+# main artifact and the second GGUF, which holds the decoder and every
+# voice, is the mmproj. Needs a runtime build with llama.cpp >= b12494.
+# Text input is English only (upstream card), hence the English voices.
 id: kokoro-82m
 display_name: Kokoro 82M
 family: kokoro
@@ -26,42 +23,62 @@ license:
   name: Apache-2.0
   url: https://huggingface.co/hexgrad/Kokoro-82M
   notes: >-
-    Apache-2.0 per the upstream model card (hexgrad/Kokoro-82M). Not yet
-    through the LICENSES.md pass, which a catalog entry needs.
+    Apache-2.0 per the source model card (hexgrad/Kokoro-82M) and the GGUF
+    conversion's card (ggml-org/Kokoro-82M-GGUF). Not yet through the
+    LICENSES.md pass, which a catalog entry needs.
 payout_class: nano
 kind: speech
-runtime: onnxruntime # PLACEHOLDER: the speech runtime family is not decided
 embeddings: false
 price_in_per_mtok: 0 # speech is not priced per token
 price_out_per_mtok: 0
 payout_share: 0.40 # the nano class row
 speech:
-  # A catalog entry lists every voice in the voices file; these are a few.
-  voices: [af_heart, af_bella, af_nicole, am_adam, am_michael, bf_emma, bm_george]
-  formats: [wav, pcm] # PLACEHOLDER: what the runtime encodes
+  voices:
+    # American English, female / male
+    - af_alloy
+    - af_aoede
+    - af_bella
+    - af_heart
+    - af_jessica
+    - af_kore
+    - af_nicole
+    - af_nova
+    - af_river
+    - af_sarah
+    - af_sky
+    - am_adam
+    - am_echo
+    - am_eric
+    - am_fenrir
+    - am_liam
+    - am_michael
+    - am_onyx
+    - am_puck
+    - am_santa
+    # British English, female / male
+    - bf_alice
+    - bf_emma
+    - bf_isabella
+    - bf_lily
+    - bm_daniel
+    - bm_fable
+    - bm_george
+    - bm_lewis
+  formats: [wav, pcm]
   sample_rate: 24000
-  price_per_mchar: 0 # PLACEHOLDER: no rate in SPEC §7 yet (credits per million input characters)
-source_repo: https://github.com/thewh1teagle/kokoro-onnx
+  price_per_mchar: 0 # PLACEHOLDER: no rate in SPEC §7 yet (USD per million input characters)
+source_repo: https://huggingface.co/ggml-org/Kokoro-82M-GGUF
 quants:
-  - quant: f32
-    artifact_url: https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
-    sha256: TODO-verify
-    size_bytes: 325532387
-    files:
-      - role: voices
-        url: https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
-        sha256: TODO-verify
-        size_bytes: 28214398
-    min_vram_mb: 1024 # PLACEHOLDER: not measured
-    min_ram_mb: 1024 # PLACEHOLDER: not measured
-  - quant: int8
-    artifact_url: https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.int8.onnx
-    sha256: TODO-verify
-    size_bytes: 92361271
-    files:
-      - role: voices
-        url: https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
-        sha256: TODO-verify
-        size_bytes: 28214398
-    min_vram_mb: 512 # PLACEHOLDER: not measured
-    min_ram_mb: 512 # PLACEHOLDER: not measured
+  - quant: F32
+    artifact_url: https://huggingface.co/ggml-org/Kokoro-82M-GGUF/resolve/ed4a98eab16351c7d803ff011e88267a5b036666/Kokoro-82M-F32.gguf
+    sha256: be19298184f1a2577eb20e4689f1e2b315cbf474c39e113f192991fef3c85c6e
+    size_bytes: 61774240
+    mmproj: # the decoder and the voices
+      url: https://huggingface.co/ggml-org/Kokoro-82M-GGUF/resolve/ed4a98eab16351c7d803ff011e88267a5b036666/mmproj-Kokoro-82M-F16.gguf
+      sha256: 071d20f53b7c5d64b08a24bff5dfb77c2ea0df843a7c6c2356998a735ec6929d
+      size_bytes: 208456512
+    # Measured on ONE machine (Apple M3 Max, 2026-11-30): about 350 MB idle,
+    # under 0.8 GB at peak for paragraph-sized input. Unified memory, so the
+    # same figure twice.
+    min_vram_mb: 820
+    min_ram_mb: 820

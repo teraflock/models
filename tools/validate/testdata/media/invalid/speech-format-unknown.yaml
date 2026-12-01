@@ -1,6 +1,6 @@
 # Test fixture for tools/validate/media_test.go. Not a real model: the id, the
-# URLs, the hashes and the prices are made up (prices come from the test-only
-# table in the test, never from SPEC §7).
+# URLs, the hashes and the prices are made up (prices are USD and come from
+# the test-only table in the test, never from SPEC §7).
 # want: schema
 # want: at '/speech/formats/1': value must be one of
 id: test-voice-82m
@@ -13,7 +13,6 @@ license:
   url: https://example.com/LICENSE
 payout_class: nano
 kind: speech
-runtime: test-tts
 embeddings: false
 price_in_per_mtok: 0
 price_out_per_mtok: 0
@@ -23,16 +22,15 @@ speech:
   formats: [wav, aac]
   sample_rate: 24000
   price_per_mchar: 0.75
-source_repo: https://example.com/test-voice
+source_repo: https://huggingface.co/acme/test-voice-GGUF
 quants:
-  - quant: f32
-    artifact_url: https://example.com/test-voice/test-voice-82m.onnx
+  - quant: F32
+    artifact_url: https://huggingface.co/acme/test-voice-GGUF/resolve/0123456789abcdef0123456789abcdef01234567/test-voice-82m-F32.gguf
     sha256: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1
-    size_bytes: 325532387
-    files:
-      - role: voices
-        url: https://example.com/test-voice/voices.bin
-        sha256: b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2
-        size_bytes: 28214398
-    min_vram_mb: 1024
-    min_ram_mb: 1024
+    size_bytes: 61774240
+    mmproj:
+      url: https://huggingface.co/acme/test-voice-GGUF/resolve/0123456789abcdef0123456789abcdef01234567/mmproj-test-voice-82m-F16.gguf
+      sha256: b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2
+      size_bytes: 208456512
+    min_vram_mb: 820
+    min_ram_mb: 820

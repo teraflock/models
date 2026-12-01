@@ -1,6 +1,6 @@
 # Test fixture for tools/validate/media_test.go. Not a real model: the id, the
-# URLs, the hashes and the prices are made up (prices come from the test-only
-# table in the test, never from SPEC §7).
+# URLs, the hashes and the prices are made up (prices are USD and come from
+# the test-only table in the test, never from SPEC §7).
 # want: schema
 # want: at '/quants/0': additional properties 'files' not allowed
 id: test-chat-8b
@@ -26,8 +26,8 @@ quants:
     size_bytes: 4920739232
     files:
       - role: llm
-        url: https://example.com/test-chat/extra.gguf
-        sha256: b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2
+        url: https://huggingface.co/acme/test-pixel-parts/resolve/0123456789abcdef0123456789abcdef01234567/extra.gguf
+        sha256: c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3
         size_bytes: 1
     min_vram_mb: 5800
     min_ram_mb: 8192

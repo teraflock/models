@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://teraflock.dev/schema/manifest.schema.json",
   "title": "Teraflock model catalog manifest",
-  "description": "One manifest per model in catalog/<id>.yaml. Fields align with flock.types.v1.ModelSpec (proto repo) plus catalog-only metadata per SPEC §4.6 and §7. Per-quant sha256/size_bytes come from the upstream artifact host and are verified by flockd before serving; tok/s envelopes are honest rough estimates used by the trust engine's timing sanity checks, not benchmarks. A manifest is either a token model (kind chat, embedding or decision: llama.cpp, GGUF, priced per token; $defs/token_model) or a media model (kind speech or image: another runtime family, priced per character or per megapixel; $defs/media_model, proto design note 2026-11-30-media-output). The if/then/else below picks the rule set by kind.",
+  "description": "One manifest per model in catalog/<id>.yaml. Fields align with flock.types.v1.ModelSpec (proto repo) plus catalog-only metadata per SPEC §4.6 and §7. Per-quant sha256/size_bytes come from the upstream artifact host and are verified by flockd before serving; tok/s envelopes are honest rough estimates used by the trust engine's timing sanity checks, not benchmarks. A manifest is either a token model (kind chat, embedding or decision: llama.cpp, GGUF, priced per token; $defs/token_model) or a media model (proto design note 2026-11-30-media-output), priced per character or per megapixel: a speech model (llama.cpp, two GGUFs; $defs/speech_model) or an image model (stable-diffusion.cpp, a diffusion model plus files; $defs/image_model). The if/then/else below picks the rule set by kind.",
   "type": "object",
   "required": [
     "id",
@@ -27,12 +27,13 @@
       "decision": { "const": true }
     }
   },
-  "if": {
-    "required": ["kind"],
-    "properties": { "kind": { "enum": ["speech", "image"] } }
+  "if": { "required": ["kind"], "properties": { "kind": { "const": "speech" } } },
+  "then": { "$ref": "#/$defs/speech_model" },
+  "else": {
+    "if": { "required": ["kind"], "properties": { "kind": { "const": "image" } } },
+    "then": { "$ref": "#/$defs/image_model" },
+    "else": { "$ref": "#/$defs/token_model" }
   },
-  "then": { "$ref": "#/$defs/media_model" },
-  "else": { "$ref": "#/$defs/token_model" },
   "allOf": [
     {
       "description": "kind agrees with the embeddings / decision booleans, which stay for daemons that predate kind.",
@@ -54,18 +55,6 @@
         "required": ["decision"],
         "properties": { "decision": { "const": true } }
       }
-    },
-    {
-      "description": "The speech block is required on kind speech and forbidden on every other kind.",
-      "if": { "required": ["kind"], "properties": { "kind": { "const": "speech" } } },
-      "then": { "required": ["speech"] },
-      "else": { "properties": { "speech": false } }
-    },
-    {
-      "description": "The image block is required on kind image and forbidden on every other kind.",
-      "if": { "required": ["kind"], "properties": { "kind": { "const": "image" } } },
-      "then": { "required": ["image"] },
-      "else": { "properties": { "image": false } }
     }
   ],
   "properties": {
@@ -125,10 +114,9 @@
       "description": "What the model is for, and so which endpoint serves it: chat (chat/completions), embedding (/v1/embeddings), decision (/v1/systemone), speech (/v1/audio/speech), image (/v1/images/generations). Mirrors flock.types.v1.ModelSpec.kind. Optional: omitted means what the embeddings / decision booleans say (chat when neither is true). When set it must agree with them: embedding has embeddings: true, decision has decision: true, chat, speech and image have neither."
     },
     "runtime": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9._-]*$",
+      "enum": ["llamacpp", "sdcpp"],
       "default": "llamacpp",
-      "description": "The runtime family that serves the model; a node is only given a model whose runtime it lists (CapabilityProfile.runtimes). Mirrors flock.types.v1.ModelSpec.runtime. Omitted means llamacpp, the only value a token model may carry. A speech or image model must name its family, and it is never llamacpp."
+      "description": "The runtime family that serves the model; a node is only given a model whose runtime it lists (CapabilityProfile.runtimes). Mirrors flock.types.v1.ModelSpec.runtime. The known families are llamacpp (llama.cpp: chat, embedding, decision and speech models) and sdcpp (stable-diffusion.cpp: image models); a new family is added here and to runtimeKinds in tools/validate/media.go. Omitted means llamacpp, so an image model must name its family."
     },
     "embeddings": {
       "type": "boolean",
@@ -146,7 +134,7 @@
     "price_in_per_mtok": {
       "type": "number",
       "minimum": 0,
-      "description": "Interactive customer price in USD per million input (prompt) tokens; batch is 0.5×. Fixed per payout_class by SPEC §7 — copy, never set. Greater than 0 on a token model; exactly 0 on a speech or image model, which is priced by the unit in its speech / image block."
+      "description": "Interactive customer price in USD per million input (prompt) tokens; batch is 0.5×. Fixed per payout_class by SPEC §7 — copy, never set. Greater than 0 on a token model; exactly 0 on a speech or image model, which is priced by the unit price (also USD) in its speech / image block."
     },
     "price_out_per_mtok": {
       "type": "number",
@@ -169,7 +157,7 @@
     "quants": {
       "type": "array",
       "minItems": 1,
-      "description": "Items are $defs/quant on a token model and $defs/media_quant on a speech or image model (see token_model / media_model)."
+      "description": "Items are $defs/quant on a token model, $defs/speech_quant on a speech model and $defs/image_quant on an image model (see token_model / speech_model / image_model)."
     }
   },
   "$defs": {
@@ -181,21 +169,40 @@
         "context_length": { "minimum": 512 },
         "price_in_per_mtok": { "exclusiveMinimum": 0 },
         "price_out_per_mtok": { "exclusiveMinimum": 0 },
+        "speech": false,
+        "image": false,
         "quants": { "items": { "$ref": "#/$defs/quant" } }
       }
     },
     "media_model": {
-      "description": "Rules for kind speech and image (proto design note 2026-11-30-media-output): a named runtime family other than llama.cpp, neither boolean set, no fingerprint set, no context window, token prices of 0 (the unit price is in the speech / image block), and quants that need not be GGUF.",
-      "required": ["runtime"],
+      "description": "Rules shared by kind speech and image (proto design note 2026-11-30-media-output): neither boolean set, no fingerprint set, no context window, token prices of 0 (the unit price is in the speech / image block).",
       "properties": {
-        "runtime": { "not": { "const": "llamacpp" } },
         "fingerprint_set_id": false,
         "embeddings": { "const": false },
         "decision": { "const": false },
         "context_length": { "const": 0 },
         "price_in_per_mtok": { "const": 0 },
-        "price_out_per_mtok": { "const": 0 },
-        "quants": { "items": { "$ref": "#/$defs/media_quant" } }
+        "price_out_per_mtok": { "const": 0 }
+      }
+    },
+    "speech_model": {
+      "description": "Rules for kind speech. llama.cpp serves it (runtime omitted or llamacpp) from two GGUFs: the model, and under mmproj the second file, which holds the decoder and every voice.",
+      "allOf": [{ "$ref": "#/$defs/media_model" }],
+      "required": ["speech"],
+      "properties": {
+        "runtime": { "const": "llamacpp" },
+        "image": false,
+        "quants": { "items": { "$ref": "#/$defs/speech_quant" } }
+      }
+    },
+    "image_model": {
+      "description": "Rules for kind image. Served by a runtime family other than llama.cpp (today sdcpp), which must be named, from a diffusion model plus the files its slots take.",
+      "allOf": [{ "$ref": "#/$defs/media_model" }],
+      "required": ["runtime", "image"],
+      "properties": {
+        "runtime": { "not": { "const": "llamacpp" } },
+        "speech": false,
+        "quants": { "items": { "$ref": "#/$defs/image_quant" } }
       }
     },
     "speech": {
@@ -226,7 +233,7 @@
         "price_per_mchar": {
           "type": "number",
           "minimum": 0,
-          "description": "Credits per million input characters (Unicode code points of the request's input). Fixed per model by SPEC §7 — copy, never set; the validator rejects a model that has no §7 row."
+          "description": "USD per million input characters (Unicode code points of the request's input), like the token prices; may be fractional. Fixed per model by SPEC §7 — copy, never set; the validator rejects a model that has no §7 row. The control plane converts to credits when it loads the catalog."
         }
       }
     },
@@ -255,7 +262,12 @@
         "guidance": {
           "type": "number",
           "minimum": 0,
-          "description": "Guidance scale every request runs with. A customer cannot set it: the price assumes it."
+          "description": "Classifier-free guidance scale every request runs with (1 means none). A customer cannot set it: the price assumes it."
+        },
+        "distilled_guidance": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Optional. The guidance input of a guidance-distilled model (FLUX): such a model keeps guidance at 1 and is steered by this value instead. Omit it on a model that has no such input. Mirrors flock.types.v1.ImageInput.distilled_guidance."
         },
         "formats": {
           "type": "array",
@@ -267,7 +279,7 @@
         "price_per_megapixel": {
           "type": "number",
           "minimum": 0,
-          "description": "Credits per output megapixel (width × height / 1e6). Fixed per model by SPEC §7 — copy, never set; the validator rejects a model that has no §7 row."
+          "description": "USD per output megapixel (width × height / 1e6), like the token prices; may be fractional. Fixed per model by SPEC §7 — copy, never set; the validator rejects a model that has no §7 row. The control plane converts to credits when it loads the catalog."
         }
       }
     },
@@ -369,9 +381,57 @@
         "notes": { "type": "string" }
       }
     },
-    "media_quant": {
+    "speech_quant": {
       "type": "object",
-      "description": "One servable artifact of a speech or image model: a single main file (artifact_url + sha256) plus the further files it needs. No parts, mmproj or tok_s_estimates: those are llama.cpp's sharded GGUF series, its vision projector, and a decode speed these kinds do not have.",
+      "description": "One servable quantization of a speech model: the model GGUF (artifact_url + sha256) and, under mmproj, the second GGUF llama-server takes via --mmproj, which holds the decoder and every voice. Named and pinned like any llama.cpp artifact, on Hugging Face at a commit. No parts, files or tok_s_estimates.",
+      "required": [
+        "quant",
+        "artifact_url",
+        "sha256",
+        "size_bytes",
+        "mmproj",
+        "min_vram_mb",
+        "min_ram_mb"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "quant": { "$ref": "#/$defs/quant/properties/quant" },
+        "artifact_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://huggingface\\.co/[^/]+/[^/]+/resolve/[0-9a-f]{40}/.+\\.gguf$",
+          "description": "Direct download URL of the model GGUF: https://huggingface.co/<repo>/resolve/<40-hex commit>/<file>.gguf. Media artifacts come from a host that pins a revision; no other host is accepted."
+        },
+        "sha256": { "$ref": "#/$defs/media_sha256" },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Size of the model GGUF in bytes. mmproj is not included."
+        },
+        "mmproj": {
+          "allOf": [
+            { "$ref": "#/$defs/part" },
+            {
+              "properties": {
+                "url": {
+                  "allOf": [
+                    { "pattern": "mmproj[^/]*\\.gguf$" },
+                    { "pattern": "^https://huggingface\\.co/[^/]+/[^/]+/resolve/[0-9a-f]{40}/" }
+                  ]
+                }
+              }
+            }
+          ],
+          "description": "The second GGUF (mmproj-*.gguf): the decoder and the voices. Required. Pinned like the model; not counted in size_bytes."
+        },
+        "min_vram_mb": { "$ref": "#/$defs/media_min_vram_mb" },
+        "min_ram_mb": { "$ref": "#/$defs/media_min_ram_mb" },
+        "notes": { "type": "string" }
+      }
+    },
+    "image_quant": {
+      "type": "object",
+      "description": "One servable artifact of an image model: the diffusion model (artifact_url + sha256) plus the further files the runtime's slots take. No parts, mmproj or tok_s_estimates: those are llama.cpp's sharded GGUF series, its second-file slot, and a decode speed this kind does not have.",
       "required": [
         "quant",
         "artifact_url",
@@ -385,40 +445,28 @@
         "quant": {
           "type": "string",
           "pattern": "^[a-z0-9][a-z0-9_]*$",
-          "description": "Precision label of the artifact, lower-case, e.g. f32, fp16, q8_0. Not a llama.cpp quant name, but still required: ModelSpec.id is <id>-<quant>."
+          "description": "Precision label of the artifact, lower-case, e.g. q4_0, q4_k, fp16. Not a llama.cpp quant name (stable-diffusion.cpp has names llama.cpp does not), but still required: ModelSpec.id is <id>-<quant>."
         },
         "artifact_url": {
           "type": "string",
           "format": "uri",
-          "pattern": "\\.(gguf|safetensors|onnx|bin)$",
-          "description": "Direct download URL of the main artifact."
+          "pattern": "^https://huggingface\\.co/[^/]+/[^/]+/resolve/[0-9a-f]{40}/.+\\.(gguf|safetensors|onnx|bin)$",
+          "description": "Direct download URL of the diffusion model: https://huggingface.co/<repo>/resolve/<40-hex commit>/<file>. Media artifacts come from a host that pins a revision; no other host is accepted."
         },
-        "sha256": {
-          "type": "string",
-          "pattern": "^([0-9a-f]{64}|TODO-verify)$",
-          "description": "SHA-256 of the main artifact, from the artifact host. 'TODO-verify' only while in draft."
-        },
+        "sha256": { "$ref": "#/$defs/media_sha256" },
         "size_bytes": {
           "type": "integer",
           "minimum": 1,
-          "description": "Size of the main artifact in bytes. files are not included (as mmproj is not on a token model)."
+          "description": "Size of the diffusion model in bytes. files are not included (as mmproj is not elsewhere)."
         },
         "files": {
           "type": "array",
           "minItems": 1,
           "items": { "$ref": "#/$defs/file" },
-          "description": "The further files the model needs, each pinned like the main artifact. flockd stores them beside it under their upstream basenames, so basenames must differ (validator). One file per role."
+          "description": "The further files the model needs, each pinned like the main artifact. flockd stores them beside it under their upstream basenames, so basenames must differ (validator). One file per role; a text encoder split over several files is not expressible, use a single-file repackaging."
         },
-        "min_vram_mb": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "Loaded footprint in dedicated VRAM (or unified memory), measured with every file loaded. Nothing is derived from params_b or context_length for these kinds."
-        },
-        "min_ram_mb": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "Loaded footprint in system RAM for CPU/unified-memory serving, measured."
-        },
+        "min_vram_mb": { "$ref": "#/$defs/media_min_vram_mb" },
+        "min_ram_mb": { "$ref": "#/$defs/media_min_ram_mb" },
         "notes": { "type": "string" }
       }
     },
@@ -426,28 +474,39 @@
       "type": "object",
       "required": ["role", "url", "sha256", "size_bytes"],
       "additionalProperties": false,
-      "description": "One further file of a speech or image model. Field names match flock.types.v1.ArtifactFile.",
+      "description": "One further file of an image model. Field names match flock.types.v1.ArtifactFile.",
       "properties": {
         "role": {
-          "enum": ["voices", "vae", "text_encoder", "text_encoder_2", "llm"],
-          "description": "What the runtime uses the file for. voices on a speech model; vae, text_encoder, text_encoder_2 and llm on an image model (validator)."
+          "enum": ["vae", "llm", "clip_l", "clip_g", "t5xxl"],
+          "description": "The runtime's own slot name for the file: the VAE, and whichever text encoders the model uses (an LLM, CLIP-L, CLIP-G, T5-XXL)."
         },
         "url": {
           "type": "string",
           "format": "uri",
-          "pattern": "\\.(gguf|safetensors|onnx|bin)$",
-          "description": "Direct download URL; the basename is what flockd writes to disk."
+          "pattern": "^https://huggingface\\.co/[^/]+/[^/]+/resolve/[0-9a-f]{40}/.+\\.(gguf|safetensors|onnx|bin)$",
+          "description": "Direct download URL on Hugging Face at a commit; the basename is what flockd writes to disk."
         },
-        "sha256": {
-          "type": "string",
-          "pattern": "^([0-9a-f]{64}|TODO-verify)$",
-          "description": "SHA-256 of this file, from the artifact host. 'TODO-verify' only while in draft."
-        },
+        "sha256": { "$ref": "#/$defs/media_sha256" },
         "size_bytes": {
           "type": "integer",
           "minimum": 1
         }
       }
+    },
+    "media_sha256": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{64}|TODO-verify)$",
+      "description": "SHA-256 of the file, from the artifact host (HF tree API: lfs.oid). 'TODO-verify' only while in draft."
+    },
+    "media_min_vram_mb": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Loaded footprint at its peak in dedicated VRAM (or unified memory), measured with every file loaded (an image model's includes the VAE decode at its largest size). Nothing is derived from params_b, context_length or the artifact size for these kinds."
+    },
+    "media_min_ram_mb": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Loaded footprint at its peak in system RAM for CPU/unified-memory serving, measured. Placement budgets the larger of the two figures."
     },
     "part": {
       "type": "object",

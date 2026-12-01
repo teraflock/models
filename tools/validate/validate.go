@@ -37,9 +37,9 @@ type Manifest struct {
 	Decision bool `yaml:"decision"`
 	// Kind says what the model is for (chat|embedding|decision|speech|image;
 	// "" means "as Embeddings / Decision say"). Runtime is the runtime
-	// family that serves it ("" means llamacpp). Speech and Image are the
-	// request limits and unit price of a media model. All four mirror
-	// flock.types.v1.ModelSpec and are checked in media.go.
+	// family that serves it ("" means llamacpp; see runtimeKinds). Speech
+	// and Image are the request limits and unit price of a media model.
+	// All four mirror flock.types.v1.ModelSpec and are checked in media.go.
 	Kind          string  `yaml:"kind"`
 	Runtime       string  `yaml:"runtime"`
 	Speech        *Speech `yaml:"speech"`
@@ -73,8 +73,8 @@ type Quant struct {
 	// Mmproj is the optional vision projector sidecar (llama-server
 	// --mmproj), pinned like a part, not counted in SizeBytes.
 	Mmproj *Part `yaml:"mmproj"`
-	// Files are the further files a speech or image model needs (voices,
-	// vae, text encoders), each pinned, not counted in SizeBytes.
+	// Files are the further files an image model needs (the VAE and its
+	// text encoders), each pinned, not counted in SizeBytes.
 	Files     []File              `yaml:"files"`
 	MinVRAMMB int64               `yaml:"min_vram_mb"`
 	MinRAMMB  int64               `yaml:"min_ram_mb"`
@@ -502,7 +502,7 @@ func CheckManifest(m Manifest, sets map[string]FingerprintSet) []string {
 		}
 		issues = append(issues, prefixAll(prefix, CheckQuant(q))...)
 		if len(q.Files) > 0 {
-			issues = append(issues, fmt.Sprintf("%s: files are the further files of a speech or image model — %s models have none (a vision projector goes in mmproj)", prefix, m.effectiveKind()))
+			issues = append(issues, fmt.Sprintf("%s: files are the further files of an image model — %s models have none (a vision projector goes in mmproj)", prefix, m.effectiveKind()))
 		}
 	}
 	return issues

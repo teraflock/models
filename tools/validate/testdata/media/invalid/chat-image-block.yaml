@@ -1,6 +1,6 @@
 # Test fixture for tools/validate/media_test.go. Not a real model: the id, the
-# URLs, the hashes and the prices are made up (prices come from the test-only
-# table in the test, never from SPEC §7).
+# URLs, the hashes and the prices are made up (prices are USD and come from
+# the test-only table in the test, never from SPEC §7).
 # want: schema
 # want: at '/image': false schema
 id: test-chat-8b
@@ -24,7 +24,7 @@ image:
   steps: 4
   guidance: 1
   formats: [png]
-  price_per_megapixel: 2.5
+  price_per_megapixel: 0.0025
 source_repo: https://example.com/test-chat
 quants:
   - quant: Q4_K_M

@@ -1,0 +1,36 @@
+# Test fixture for tools/validate/media_test.go. Not a real model: the id, the
+# URLs, the hashes and the prices are made up (prices are USD and come from
+# the test-only table in the test, never from SPEC §7).
+# want: schema
+# want: at '/quants/0/mmproj/url'
+id: test-voice-82m
+display_name: Test Voice 82M
+family: test-voice
+params_b: 0.082
+architecture: dense
+license:
+  name: Apache-2.0
+  url: https://example.com/LICENSE
+payout_class: nano
+kind: speech
+embeddings: false
+price_in_per_mtok: 0
+price_out_per_mtok: 0
+payout_share: 0.40
+speech:
+  voices: [alto, tenor, bass]
+  formats: [wav, pcm]
+  sample_rate: 24000
+  price_per_mchar: 0.75
+source_repo: https://huggingface.co/acme/test-voice-GGUF
+quants:
+  - quant: F32
+    artifact_url: https://huggingface.co/acme/test-voice-GGUF/resolve/0123456789abcdef0123456789abcdef01234567/test-voice-82m-F32.gguf
+    sha256: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1
+    size_bytes: 61774240
+    mmproj:
+      url: https://huggingface.co/acme/test-voice-GGUF/resolve/0123456789abcdef0123456789abcdef01234567/test-voice-82m-decoder-F16.gguf
+      sha256: b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2
+      size_bytes: 208456512
+    min_vram_mb: 820
+    min_ram_mb: 820

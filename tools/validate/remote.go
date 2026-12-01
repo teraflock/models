@@ -111,8 +111,9 @@ type hfTreeEntry struct {
 }
 
 // collectRemoteArtifacts lists every pinned file in catalog/*.yaml:
-// single-file quants, every shard of a sharded quant, mmproj sidecars, and
-// the further files of speech and image models.
+// single-file quants, every shard of a sharded quant, mmproj sidecars (a
+// speech model's second GGUF is one), and the further files of image
+// models.
 func collectRemoteArtifacts(root string) ([]remoteArtifact, error) {
 	files, err := filepath.Glob(filepath.Join(root, "catalog", "*.yaml"))
 	if err != nil {
