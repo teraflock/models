@@ -11,6 +11,7 @@ how they are fingerprinted** (SPEC §4.6, §7, §2.2, A2.4).
 
 ```
 catalog/                      one YAML manifest per model
+examples/                     example speech and image manifests (not catalog entries)
 fingerprints/prompts/         public challenge prompt sets
 schema/manifest.schema.json   JSON Schema for catalog manifests
 schema/fingerprint-prompts.schema.json
@@ -24,7 +25,9 @@ needs (see the `proto` repo) plus catalog-only metadata:
 
 - **Identity:** `id`, `display_name`, `family`, `params_b` (TOTAL),
   `context_length`, `embeddings`, `decision` (see
-  [Decision models](#decision-models)), and for Mixture-of-Experts models
+  [Decision models](#decision-models)), optionally `kind` and `runtime`
+  (see [Speech and image models](#speech-and-image-models)), and for
+  Mixture-of-Experts models
   `active_params_b` (parameters active per token) plus `architecture: moe`.
   The trust engine's timing envelopes key on active params: an MoE
   without `active_params_b` reads every honest node serving it as
@@ -104,6 +107,95 @@ about a state with probabilities, and generates no tokens. The contract
   engine's timing checks, as embeddings are.
 - They need a runtime build with llama.cpp >= b11382; a node on an older
   build cannot load the artifact.
+
+### Speech and image models
+
+`kind` says what a model is for: `chat` (the default), `embedding`,
+`decision`, `speech` or `image`. It mirrors
+`flock.types.v1.ModelSpec.kind` and is optional on the first three, where
+an omitted `kind` means what the `embeddings` / `decision` booleans say.
+The booleans stay (daemons that predate `kind` read them) and `kind` must
+agree with them: `embedding` has `embeddings: true`, `decision` has
+`decision: true`, the other three have neither. `runtime` names the
+runtime family that serves the model; omitted means `llamacpp`, the only
+value a chat, embedding or decision manifest may carry.
+
+A manifest with `kind: speech` (served via `POST /v1/audio/speech`) or
+`kind: image` (`POST /v1/images/generations`) is a **media model**. It
+says what the gateway needs to validate a request and what a node needs to
+load the model. The contract is the proto design note
+`2026-11-30-media-output`. **The catalog has none yet**: SPEC §7 carries no
+speech or image rate, and the validator refuses a media model without one.
+[`examples/`](examples) shows a speech manifest (Kokoro-82M) and an image
+manifest (FLUX.1-schnell) with placeholder hashes and prices; the
+validator does not load that directory, and a test keeps both valid.
+
+```yaml
+kind: speech
+runtime: <family>       # required, and never llamacpp
+speech:                 # required on kind speech, forbidden otherwise
+  voices: [af_heart, af_bella, am_adam]
+  formats: [wav, pcm]   # from wav, pcm, mp3, opus, flac
+  sample_rate: 24000
+  price_per_mchar: <SPEC §7>      # credits per million input characters
+```
+
+```yaml
+kind: image
+runtime: <family>
+image:                  # required on kind image, forbidden otherwise
+  sizes: ["512x512", "768x768", "1024x1024"]
+  default_size: "1024x1024"
+  steps: 4
+  guidance: 1.0
+  formats: [png, jpeg]
+  price_per_megapixel: <SPEC §7>  # credits per output megapixel
+quants:
+  - quant: fp16
+    artifact_url: https://huggingface.co/<repo>/resolve/<commit>/<file>.safetensors
+    sha256: <lfs.oid>
+    size_bytes: <lfs.size>          # the main artifact alone
+    files:                          # the further files the model needs
+      - {role: vae, url: ..., sha256: ..., size_bytes: ...}
+      - {role: text_encoder, url: ..., sha256: ..., size_bytes: ...}
+    min_vram_mb: <measured>
+    min_ram_mb: <measured>
+```
+
+What differs from every other manifest:
+
+- **Pricing:** `price_in_per_mtok` and `price_out_per_mtok` are `0`. The
+  price is the unit price in the block, and it is **per model**: SPEC §7
+  gets a row for the model first, then the validator's copy of that table
+  (`mediaPricing` in `tools/validate/media.go`, one line per model, empty
+  today), then the manifest. A media manifest whose model has no row
+  fails validation. `payout_class` and `payout_share` are the class row,
+  as everywhere.
+- **Request limits:** `voices` and `formats` are non-empty and unique;
+  `default_size` is one of `sizes`, each `"<width>x<height>"`. A request
+  that names no format gets `mp3` when the model lists it, else `wav`
+  (speech), or `png` (image), so `formats` must include `mp3` or `wav`,
+  respectively `png`. `steps` and `guidance` are fixed here because the
+  price assumes them; a customer cannot set them.
+- **Artifacts:** the main artifact and the `files` may be `.gguf`,
+  `.safetensors`, `.onnx` or `.bin`. `quant` is a lower-case precision
+  label (`f32`, `fp16`, `q8_0`), not a llama.cpp quant name, and the URL
+  need not contain it. `files` roles are `voices` (speech) and `vae`,
+  `text_encoder`, `text_encoder_2`, `llm` (image), one file per role, no
+  two files with the same basename (a node stores them in one directory
+  under their upstream names). They are not counted in `size_bytes`.
+  Every file is pinned exactly as a GGUF is: a sha256 from the artifact
+  host or `TODO-verify`, a Hugging Face URL at a commit; the release
+  gate, `-emit-flat` and `-verify-remote` treat them like parts. `parts`
+  and `mmproj` are llama.cpp's and are not allowed.
+- **Memory:** `min_vram_mb` / `min_ram_mb` are the loaded footprint with
+  every file loaded, measured. Nothing is derived from the artifact size.
+- **No** `fingerprint_set_id` and **no** `tok_s_estimates` (these kinds
+  are not fingerprinted and have no tokens per second); `context_length`
+  is `0` or omitted; `embeddings` is `false`.
+
+Every rule above applies to media manifests only. A chat, embedding or
+decision manifest validates exactly as it did before `kind` existed.
 
 ## Fingerprints: the trust-model split
 
@@ -198,12 +290,15 @@ quant-name/URL consistency, sha256 shape (real 64-hex or an explicit
 `TODO-verify` — never a plausible-looking fake), fingerprint set references
 and generation/embedding/decision kind match, filename/id agreement,
 fingerprint set determinism rules (greedy, bounded `max_tokens`, unique
-prompt ids), and decision probes against the public `/v1/systemone` request
-limits.
+prompt ids), decision probes against the public `/v1/systemone` request
+limits, `kind` against the `embeddings`/`decision` booleans, and for speech
+and image manifests the rules in
+[Speech and image models](#speech-and-image-models), SPEC §7 per-model unit
+price included.
 
 `-release` adds the publishing gate: every `TODO-verify` (single-file
-sha256, any part, any mmproj) is reported as an issue and `-emit-flat`
-refuses to write. Without `-release` an unverified quant is merely left out
+sha256, any part, any mmproj, any file of a media model) is reported as an
+issue and `-emit-flat` refuses to write. Without `-release` an unverified quant is merely left out
 of the emitted catalog. CI runs the release check on every branch as an
 informational step so a PR can see what would block a tag.
 
@@ -327,7 +422,12 @@ what is servable; `TERAFLOCK_CATALOG_REF` overrides that deliberately
    `embeddings: false`, point `fingerprint_set_id` at a `decision` set, take
    `context_length` from the source model card, and fill `tok_s_estimates`
    with prompt-processing tokens/sec (see [Decision models](#decision-models)).
-7. `cd tools/validate && go run . -root ../..` must print `catalog OK`.
+7. A speech or image model? Its rate goes into SPEC §7 first, then as one
+   line into `mediaPricing` (`tools/validate/media.go`). Start from the
+   manifest in `examples/`; steps 3 and 5 do not apply (token prices are
+   `0`, there is no fingerprint set), and the memory figures are measured
+   (see [Speech and image models](#speech-and-image-models)).
+8. `cd tools/validate && go run . -root ../..` must print `catalog OK`.
 
 ### Quant names and publishers
 
@@ -380,3 +480,10 @@ The flat catalog (`-emit-flat`) carries `parts` and `mmproj` verbatim, sets
 is the single "quant sha" the mesh pins per dispatch (see the proto design
 note `2026-09-08-sharded-artifacts`). A sharded quant with any unverified
 part or sidecar is left out of the flat catalog as a whole.
+
+An entry of a speech or image model additionally carries `kind`,
+`runtime`, `files` (verbatim) and its `speech` / `image` block without the
+price (the flat catalog has never carried prices). These keys are written
+only when the manifest sets them, so every other entry is unchanged. A
+quant with an unverified file is left out like one with an unverified
+part.
