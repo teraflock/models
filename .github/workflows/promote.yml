@@ -106,7 +106,7 @@ jobs:
             echo "::error::emitted catalog contains a TODO placeholder"; exit 1; fi
           jq -e '.models | length > 0' catalog.json >/dev/null || {
             echo "::error::emitted catalog has no models"; exit 1; }
-          jq -e '[.models[] | .sha256, (.parts[]?.sha256), (.mmproj?.sha256 // empty)]
+          jq -e '[.models[] | .sha256, (.parts[]?.sha256), (.mmproj?.sha256 // empty), (.files[]?.sha256)]
                  | all(test("^[0-9a-f]{64}$"))' catalog.json >/dev/null || {
             echo "::error::a sha256 in the emitted catalog is not a 64-hex digest"; exit 1; }
           echo "- entries: $(jq '.models | length' catalog.json) (model, quant) pairs from $(find catalog -name '*.yaml' | wc -l | tr -d ' ') manifests" >> "$GITHUB_STEP_SUMMARY"

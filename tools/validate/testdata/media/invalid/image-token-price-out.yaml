@@ -1,0 +1,55 @@
+# Test fixture for tools/validate/media_test.go. Not a real model: the id, the
+# URLs, the hashes and the prices are made up (prices come from the test-only
+# table in the test, never from SPEC §7).
+# want: schema
+# want: at '/price_out_per_mtok': value must be 0
+id: test-pixel-12b
+display_name: Test Pixel 12B
+family: test-pixel
+params_b: 12
+architecture: dense
+license:
+  name: Apache-2.0
+  url: https://example.com/LICENSE
+payout_class: mid
+kind: image
+runtime: test-diffusion
+embeddings: false
+decision: false
+context_length: 0
+price_in_per_mtok: 0
+price_out_per_mtok: 0.29
+payout_share: 0.65
+image:
+  sizes: ["512x512", "768x768", "1024x1024", "1344x768"]
+  default_size: "1024x1024"
+  steps: 4
+  guidance: 1.0
+  formats: [png, jpeg]
+  price_per_megapixel: 2.5
+source_repo: https://huggingface.co/acme/test-pixel
+quants:
+  - quant: fp16
+    artifact_url: https://huggingface.co/acme/test-pixel/resolve/0123456789abcdef0123456789abcdef01234567/test-pixel-12b.safetensors
+    sha256: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1
+    size_bytes: 23782506688
+    files:
+      - role: vae
+        url: https://huggingface.co/acme/test-pixel/resolve/0123456789abcdef0123456789abcdef01234567/ae.safetensors
+        sha256: b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2
+        size_bytes: 335304388
+      - role: text_encoder
+        url: https://huggingface.co/acme/test-pixel/resolve/0123456789abcdef0123456789abcdef01234567/clip_l.safetensors
+        sha256: c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3
+        size_bytes: 246144152
+      - role: text_encoder_2
+        url: https://huggingface.co/acme/test-pixel/resolve/0123456789abcdef0123456789abcdef01234567/t5xxl_fp16.safetensors
+        sha256: d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4
+        size_bytes: 9787841024
+      - role: llm
+        url: https://huggingface.co/acme/test-pixel/resolve/0123456789abcdef0123456789abcdef01234567/prompt-llm.gguf
+        sha256: TODO-verify
+        size_bytes: 4920739232
+    min_vram_mb: 36864
+    min_ram_mb: 49152
+    notes: fp16 weights; the footprint includes the four files.

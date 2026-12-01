@@ -1,0 +1,38 @@
+# Test fixture for tools/validate/media_test.go. Not a real model: the id, the
+# URLs, the hashes and the prices are made up (prices come from the test-only
+# table in the test, never from SPEC §7).
+# want: schema
+# want: at '/embeddings': value must be false
+id: test-voice-82m
+display_name: Test Voice 82M
+family: test-voice
+params_b: 0.082
+architecture: dense
+license:
+  name: Apache-2.0
+  url: https://example.com/LICENSE
+payout_class: nano
+kind: speech
+runtime: test-tts
+embeddings: true
+price_in_per_mtok: 0
+price_out_per_mtok: 0
+payout_share: 0.40
+speech:
+  voices: [alto, tenor, bass]
+  formats: [wav, pcm]
+  sample_rate: 24000
+  price_per_mchar: 0.75
+source_repo: https://example.com/test-voice
+quants:
+  - quant: f32
+    artifact_url: https://example.com/test-voice/test-voice-82m.onnx
+    sha256: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1
+    size_bytes: 325532387
+    files:
+      - role: voices
+        url: https://example.com/test-voice/voices.bin
+        sha256: b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2
+        size_bytes: 28214398
+    min_vram_mb: 1024
+    min_ram_mb: 1024

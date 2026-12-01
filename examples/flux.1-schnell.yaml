@@ -1,0 +1,65 @@
+# EXAMPLE, NOT A CATALOG ENTRY. The validator reads catalog/ only; nothing
+# serves, prices or publishes this file. It shows the shape of an image
+# manifest (schema/manifest.schema.json, kind: image; README "Speech and
+# image models") and is kept valid by a test in tools/validate.
+#
+# What is real: the upstream URLs, their commits and the size_bytes (Hugging
+# Face tree API, read 2026-11-30) and the license.
+# What is a PLACEHOLDER, each marked below:
+#   - every sha256 (TODO-verify: a hash comes from the artifact host or not
+#     at all);
+#   - the price (SPEC §7 has no image rate; the validator refuses any image
+#     model until its row exists);
+#   - the runtime family (not decided), and with it which files the runtime
+#     wants, the sizes it can produce and what guidance means to it;
+#   - min_vram_mb / min_ram_mb (must be measured on the runtime).
+#
+# The text encoders come from a single-file repackaging: the upstream repo
+# ships the T5 encoder in two shards, and a quant lists one file per role.
+id: flux.1-schnell
+display_name: FLUX.1 [schnell]
+family: flux.1
+params_b: 12
+architecture: dense
+license:
+  name: Apache-2.0
+  url: https://huggingface.co/black-forest-labs/FLUX.1-schnell
+  notes: >-
+    Apache-2.0 per the upstream model card (black-forest-labs/FLUX.1-schnell).
+    Not yet through the LICENSES.md pass, which a catalog entry needs.
+payout_class: mid
+kind: image
+runtime: sdcpp # PLACEHOLDER: the image runtime family is not decided
+embeddings: false
+context_length: 0 # no context window; 0 or omitted
+price_in_per_mtok: 0 # images are not priced per token
+price_out_per_mtok: 0
+payout_share: 0.65 # the mid class row
+image:
+  sizes: ["512x512", "768x768", "1024x1024"] # PLACEHOLDER: what the runtime can produce
+  default_size: "1024x1024"
+  steps: 4
+  guidance: 1.0 # PLACEHOLDER: runtime-specific
+  formats: [png, jpeg]
+  price_per_megapixel: 0 # PLACEHOLDER: no rate in SPEC §7 yet (credits per output megapixel)
+source_repo: https://huggingface.co/black-forest-labs/FLUX.1-schnell
+quants:
+  - quant: fp16
+    artifact_url: https://huggingface.co/black-forest-labs/FLUX.1-schnell/resolve/169573f54945f633efbe126a40a5676b4228363c/flux1-schnell.safetensors
+    sha256: TODO-verify
+    size_bytes: 23782506688
+    files:
+      - role: vae
+        url: https://huggingface.co/black-forest-labs/FLUX.1-schnell/resolve/169573f54945f633efbe126a40a5676b4228363c/ae.safetensors
+        sha256: TODO-verify
+        size_bytes: 335304388
+      - role: text_encoder
+        url: https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/6af2a98e3f615bdfa612fbd85da93d1ed5f69ef5/clip_l.safetensors
+        sha256: TODO-verify
+        size_bytes: 246144152
+      - role: text_encoder_2
+        url: https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/6af2a98e3f615bdfa612fbd85da93d1ed5f69ef5/t5xxl_fp16.safetensors
+        sha256: TODO-verify
+        size_bytes: 9787841024
+    min_vram_mb: 36864 # PLACEHOLDER: not measured
+    min_ram_mb: 49152 # PLACEHOLDER: not measured

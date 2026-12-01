@@ -34,8 +34,17 @@ type Manifest struct {
 	// Decision marks a typed decision model served via /v1/systemone (no
 	// generated tokens). Optional in YAML, default false; mutually exclusive
 	// with Embeddings. Mirrors flock.types.v1.ModelSpec.decision.
-	Decision      bool   `yaml:"decision"`
-	FingerprintID string `yaml:"fingerprint_set_id"`
+	Decision bool `yaml:"decision"`
+	// Kind says what the model is for (chat|embedding|decision|speech|image;
+	// "" means "as Embeddings / Decision say"). Runtime is the runtime
+	// family that serves it ("" means llamacpp). Speech and Image are the
+	// request limits and unit price of a media model. All four mirror
+	// flock.types.v1.ModelSpec and are checked in media.go.
+	Kind          string  `yaml:"kind"`
+	Runtime       string  `yaml:"runtime"`
+	Speech        *Speech `yaml:"speech"`
+	Image         *Image  `yaml:"image"`
+	FingerprintID string  `yaml:"fingerprint_set_id"`
 	// Pricing is USD per million tokens, split input/output, plus the share
 	// of the charge paid to the node — all fixed per class by SPEC §7.
 	PriceIn     float64 `yaml:"price_in_per_mtok"`
@@ -63,7 +72,10 @@ type Quant struct {
 	Parts []Part `yaml:"parts"`
 	// Mmproj is the optional vision projector sidecar (llama-server
 	// --mmproj), pinned like a part, not counted in SizeBytes.
-	Mmproj    *Part               `yaml:"mmproj"`
+	Mmproj *Part `yaml:"mmproj"`
+	// Files are the further files a speech or image model needs (voices,
+	// vae, text encoders), each pinned, not counted in SizeBytes.
+	Files     []File              `yaml:"files"`
 	MinVRAMMB int64               `yaml:"min_vram_mb"`
 	MinRAMMB  int64               `yaml:"min_ram_mb"`
 	TokS      map[string]Envelope `yaml:"tok_s_estimates"`
@@ -336,10 +348,10 @@ func RunWith(root string, opts Options) ([]string, error) {
 }
 
 // ReleaseIssues lists every placeholder that keeps a manifest out of a
-// release: a TODO-verify sha256 on a single-file quant, on any part, or on
-// an mmproj sidecar. It reports position, never the surrounding data, so a
-// failing release run tells the author exactly which hashes to fetch from
-// the artifact host.
+// release: a TODO-verify sha256 on a single-file quant, on any part, on
+// an mmproj sidecar, or on any of a media model's files. It reports
+// position, never the surrounding data, so a failing release run tells
+// the author exactly which hashes to fetch from the artifact host.
 func ReleaseIssues(m Manifest) []string {
 	var issues []string
 	for _, q := range m.Quants {
@@ -354,6 +366,11 @@ func ReleaseIssues(m Manifest) []string {
 		}
 		if q.Mmproj != nil && q.Mmproj.SHA256 == shaPlaceholder {
 			issues = append(issues, fmt.Sprintf("%s: mmproj sha256 is %q — fetch the real hash before releasing", pfx, shaPlaceholder))
+		}
+		for i, f := range q.Files {
+			if f.SHA256 == shaPlaceholder {
+				issues = append(issues, fmt.Sprintf("%s: files[%d] (%s) sha256 is %q — fetch the real hash before releasing", pfx, i, f.Role, shaPlaceholder))
+			}
 		}
 	}
 	return issues
@@ -409,6 +426,16 @@ func CheckManifest(m Manifest, sets map[string]FingerprintSet) []string {
 		issues = append(issues, "embeddings and decision are mutually exclusive — a model is served via /v1/embeddings or /v1/systemone, not both")
 	}
 
+	// kind, runtime and the speech / image blocks (media.go). A speech or
+	// image model takes its own pricing, fingerprint and quant rules from
+	// there; everything below that is per-token or llama.cpp-specific is
+	// skipped for it.
+	issues = append(issues, checkKind(m)...)
+	media := m.isMedia()
+	if media {
+		issues = append(issues, checkMediaManifest(m)...)
+	}
+
 	// Pricing table (SPEC §7): input and output price and the payout share
 	// are fixed per class; a manifest copies them, never sets them. Decision
 	// models take the class row as it stands (see embeddingPricing).
@@ -416,7 +443,7 @@ func CheckManifest(m Manifest, sets map[string]FingerprintSet) []string {
 	if m.Embeddings {
 		want = embeddingPricing
 	}
-	if !almostEq(m.PriceIn, want.In) || !almostEq(m.PriceOut, want.Out) || !almostEq(m.PayoutShare, want.Share) {
+	if !media && (!almostEq(m.PriceIn, want.In) || !almostEq(m.PriceOut, want.Out) || !almostEq(m.PayoutShare, want.Share)) {
 		issues = append(issues, fmt.Sprintf(
 			"pricing (in=%g, out=%g, payout_share=%g) does not match §7 table for class %q embeddings=%v decision=%v (want in=%g, out=%g, payout_share=%g)",
 			m.PriceIn, m.PriceOut, m.PayoutShare, m.PayoutClass, m.Embeddings, m.Decision, want.In, want.Out, want.Share))
@@ -441,8 +468,9 @@ func CheckManifest(m Manifest, sets map[string]FingerprintSet) []string {
 		}
 	}
 
-	// Fingerprint set reference + kind match.
-	if sets != nil {
+	// Fingerprint set reference + kind match. Speech and image models have
+	// no fingerprint set (checkMediaManifest refuses one).
+	if sets != nil && !media {
 		set, ok := sets[m.FingerprintID]
 		if !ok {
 			issues = append(issues, fmt.Sprintf("fingerprint_set_id %q has no file in fingerprints/prompts/", m.FingerprintID))
@@ -468,7 +496,14 @@ func CheckManifest(m Manifest, sets map[string]FingerprintSet) []string {
 			issues = append(issues, fmt.Sprintf("%s: duplicate quant entry", prefix))
 		}
 		quantSeen[q.Quant] = true
+		if media {
+			issues = append(issues, prefixAll(prefix, CheckMediaQuant(q, m.Kind))...)
+			continue
+		}
 		issues = append(issues, prefixAll(prefix, CheckQuant(q))...)
+		if len(q.Files) > 0 {
+			issues = append(issues, fmt.Sprintf("%s: files are the further files of a speech or image model — %s models have none (a vision projector goes in mmproj)", prefix, m.effectiveKind()))
+		}
 	}
 	return issues
 }
