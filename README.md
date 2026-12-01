@@ -116,9 +116,15 @@ about a state with probabilities, and generates no tokens. The contract
 an omitted `kind` means what the `embeddings` / `decision` booleans say.
 The booleans stay (daemons that predate `kind` read them) and `kind` must
 agree with them: `embedding` has `embeddings: true`, `decision` has
-`decision: true`, the other three have neither. `runtime` names the
-runtime family that serves the model; omitted means `llamacpp`, the only
-value a chat, embedding or decision manifest may carry.
+`decision: true`, the other three have neither.
+
+`runtime` names the runtime family that serves the model. The known
+families are `llamacpp` (llama.cpp: chat, embedding, decision and speech
+models; what an omitted `runtime` means) and `sdcpp`
+(stable-diffusion.cpp: image models). Any other name is rejected, and so
+is a model whose kind its runtime does not serve. A new family is one
+line in `runtimeKinds` (`tools/validate/media.go`) plus its name in the
+schema's `runtime` enum.
 
 A manifest with `kind: speech` (served via `POST /v1/audio/speech`) or
 `kind: image` (`POST /v1/images/generations`) is a **media model**. It
@@ -126,38 +132,56 @@ says what the gateway needs to validate a request and what a node needs to
 load the model. The contract is the proto design note
 `2026-11-30-media-output`. **The catalog has none yet**: SPEC §7 carries no
 speech or image rate, and the validator refuses a media model without one.
-[`examples/`](examples) shows a speech manifest (Kokoro-82M) and an image
-manifest (FLUX.1-schnell) with placeholder hashes and prices; the
-validator does not load that directory, and a test keeps both valid.
+[`examples/`](examples) holds three manifests with real, pinned artifacts
+and placeholder prices: Kokoro-82M (speech), FLUX.2 klein 4B and
+Z-Image-Turbo (image). The validator does not load that directory, and a
+test keeps them valid.
+
+A **speech** model is two GGUFs under llama.cpp: the model, and under
+`mmproj` the second file, which holds the decoder and every voice.
 
 ```yaml
-kind: speech
-runtime: <family>       # required, and never llamacpp
+kind: speech            # runtime omitted, or llamacpp
 speech:                 # required on kind speech, forbidden otherwise
   voices: [af_heart, af_bella, am_adam]
   formats: [wav, pcm]   # from wav, pcm, mp3, opus, flac
   sample_rate: 24000
-  price_per_mchar: <SPEC §7>      # credits per million input characters
+  price_per_mchar: <SPEC §7>      # USD per million input characters
+quants:
+  - quant: F32                    # a llama.cpp quant name, as everywhere
+    artifact_url: https://huggingface.co/<repo>/resolve/<commit>/<name>-F32.gguf
+    sha256: <lfs.oid>
+    size_bytes: <lfs.size>
+    mmproj:                       # required: the decoder and the voices
+      url: https://huggingface.co/<repo>/resolve/<commit>/mmproj-<name>-F16.gguf
+      sha256: <lfs.oid>
+      size_bytes: <lfs.size>
+    min_vram_mb: <measured>
+    min_ram_mb: <measured>
 ```
+
+An **image** model is a diffusion model plus the files the runtime's
+slots take.
 
 ```yaml
 kind: image
-runtime: <family>
+runtime: sdcpp          # required: omitted would mean llamacpp
 image:                  # required on kind image, forbidden otherwise
   sizes: ["512x512", "768x768", "1024x1024"]
   default_size: "1024x1024"
   steps: 4
-  guidance: 1.0
+  guidance: 1.0                   # the classifier-free scale
+  distilled_guidance: 3.5         # optional: guidance-distilled models only
   formats: [png, jpeg]
-  price_per_megapixel: <SPEC §7>  # credits per output megapixel
+  price_per_megapixel: <SPEC §7>  # USD per output megapixel
 quants:
-  - quant: fp16
-    artifact_url: https://huggingface.co/<repo>/resolve/<commit>/<file>.safetensors
+  - quant: q4_0                   # a lower-case label, not a llama.cpp name
+    artifact_url: https://huggingface.co/<repo>/resolve/<commit>/<file>.gguf
     sha256: <lfs.oid>
-    size_bytes: <lfs.size>          # the main artifact alone
-    files:                          # the further files the model needs
+    size_bytes: <lfs.size>        # the main artifact alone
+    files:                        # by the runtime's slot names
       - {role: vae, url: ..., sha256: ..., size_bytes: ...}
-      - {role: text_encoder, url: ..., sha256: ..., size_bytes: ...}
+      - {role: llm, url: ..., sha256: ..., size_bytes: ...}
     min_vram_mb: <measured>
     min_ram_mb: <measured>
 ```
@@ -165,31 +189,43 @@ quants:
 What differs from every other manifest:
 
 - **Pricing:** `price_in_per_mtok` and `price_out_per_mtok` are `0`. The
-  price is the unit price in the block, and it is **per model**: SPEC §7
-  gets a row for the model first, then the validator's copy of that table
-  (`mediaPricing` in `tools/validate/media.go`, one line per model, empty
-  today), then the manifest. A media manifest whose model has no row
-  fails validation. `payout_class` and `payout_share` are the class row,
-  as everywhere.
+  price is the unit price in the block, in **USD like the token prices**
+  (it may be fractional; the control plane converts to credits when it
+  loads the catalog), and it is **per model**: SPEC §7 gets a row for the
+  model first, then the validator's copy of that table (`mediaPricing` in
+  `tools/validate/media.go`, one line per model, empty today), then the
+  manifest. A media manifest whose model has no row fails validation.
+  `payout_class` and `payout_share` are the class row, as everywhere.
 - **Request limits:** `voices` and `formats` are non-empty and unique;
   `default_size` is one of `sizes`, each `"<width>x<height>"`. A request
   that names no format gets `mp3` when the model lists it, else `wav`
   (speech), or `png` (image), so `formats` must include `mp3` or `wav`,
-  respectively `png`. `steps` and `guidance` are fixed here because the
-  price assumes them; a customer cannot set them.
-- **Artifacts:** the main artifact and the `files` may be `.gguf`,
-  `.safetensors`, `.onnx` or `.bin`. `quant` is a lower-case precision
-  label (`f32`, `fp16`, `q8_0`), not a llama.cpp quant name, and the URL
-  need not contain it. `files` roles are `voices` (speech) and `vae`,
-  `text_encoder`, `text_encoder_2`, `llm` (image), one file per role, no
-  two files with the same basename (a node stores them in one directory
-  under their upstream names). They are not counted in `size_bytes`.
-  Every file is pinned exactly as a GGUF is: a sha256 from the artifact
-  host or `TODO-verify`, a Hugging Face URL at a commit; the release
-  gate, `-emit-flat` and `-verify-remote` treat them like parts. `parts`
-  and `mmproj` are llama.cpp's and are not allowed.
-- **Memory:** `min_vram_mb` / `min_ram_mb` are the loaded footprint with
-  every file loaded, measured. Nothing is derived from the artifact size.
+  respectively `png`. `steps`, `guidance` and `distilled_guidance` are
+  fixed here because the price assumes them; a customer cannot set them.
+  A guidance-distilled model (FLUX) keeps `guidance` at 1 and is steered
+  by `distilled_guidance`; a model without that input omits it.
+- **Artifacts:** every URL is on Hugging Face at a commit
+  (`https://huggingface.co/<repo>/resolve/<40-hex commit>/<file>`); no
+  other host is accepted for these kinds, because nothing else pins a
+  revision. Every file is pinned by sha256 from the tree API or
+  `TODO-verify`, exactly as elsewhere; the release gate, `-emit-flat` and
+  `-verify-remote` treat `files` like parts.
+  - Speech: GGUF, a canonical llama.cpp `quant` that the URL contains,
+    and a required `mmproj`. No `files`.
+  - Image: the main artifact and `files` may be `.gguf`, `.safetensors`,
+    `.onnx` or `.bin`. `quant` is a lower-case precision label (`q4_0`,
+    `q4_k`, `fp16`): stable-diffusion.cpp has names llama.cpp does not,
+    and the URL need not contain it. `files` roles are the runtime's slot
+    names, `vae`, `llm`, `clip_l`, `clip_g`, `t5xxl`: one file per role
+    (a text encoder split over several files is not expressible; use a
+    single-file repackaging), and no two files with the same basename (a
+    node stores them in one directory under their upstream names). They
+    are not counted in `size_bytes`. No `mmproj`.
+  - Neither kind may use `parts`.
+- **Memory:** `min_vram_mb` / `min_ram_mb` are the loaded footprint at
+  its peak with every file loaded (an image model's includes the VAE
+  decode at its largest size), measured. Nothing is derived from the
+  artifact size, and placement budgets the larger of the two.
 - **No** `fingerprint_set_id` and **no** `tok_s_estimates` (these kinds
   are not fingerprinted and have no tokens per second); `context_length`
   is `0` or omitted; `embeddings` is `false`.
@@ -297,7 +333,7 @@ and image manifests the rules in
 price included.
 
 `-release` adds the publishing gate: every `TODO-verify` (single-file
-sha256, any part, any mmproj, any file of a media model) is reported as an
+sha256, any part, any mmproj, any file of an image model) is reported as an
 issue and `-emit-flat` refuses to write. Without `-release` an unverified quant is merely left out
 of the emitted catalog. CI runs the release check on every branch as an
 informational step so a PR can see what would block a tag.
@@ -422,10 +458,11 @@ what is servable; `TERAFLOCK_CATALOG_REF` overrides that deliberately
    `embeddings: false`, point `fingerprint_set_id` at a `decision` set, take
    `context_length` from the source model card, and fill `tok_s_estimates`
    with prompt-processing tokens/sec (see [Decision models](#decision-models)).
-7. A speech or image model? Its rate goes into SPEC §7 first, then as one
-   line into `mediaPricing` (`tools/validate/media.go`). Start from the
+7. A speech or image model? Its USD rate goes into SPEC §7 first, then as
+   one line into `mediaPricing` (`tools/validate/media.go`). Start from a
    manifest in `examples/`; steps 3 and 5 do not apply (token prices are
-   `0`, there is no fingerprint set), and the memory figures are measured
+   `0`, there is no fingerprint set), every artifact is on Hugging Face at
+   a commit, and the memory figures are measured
    (see [Speech and image models](#speech-and-image-models)).
 8. `cd tools/validate && go run . -root ../..` must print `catalog OK`.
 
@@ -481,9 +518,15 @@ is the single "quant sha" the mesh pins per dispatch (see the proto design
 note `2026-09-08-sharded-artifacts`). A sharded quant with any unverified
 part or sidecar is left out of the flat catalog as a whole.
 
-An entry of a speech or image model additionally carries `kind`,
-`runtime`, `files` (verbatim) and its `speech` / `image` block without the
-price (the flat catalog has never carried prices). These keys are written
-only when the manifest sets them, so every other entry is unchanged. A
-quant with an unverified file is left out like one with an unverified
-part.
+Speech and image entries are **not** in `models`. A daemon that predates
+media output reads `models` alone and would list such an entry as a chat
+model, so they are written under a second top-level key, `media_models`,
+in the same entry shape plus `kind`, `runtime`, the `speech` / `image`
+block without the price (the flat catalog has never carried prices) and,
+for an image model, `files` verbatim; a speech model's second GGUF is its
+`mmproj`. The key is absent while the catalog has no media model, and the
+other keys are written only when the manifest sets them, so the document
+emitted for a catalog of token models is unchanged. A quant with an
+unverified file is left out like one with an unverified part. The format
+has no version field and needs none for this: a daemon that knows media
+output reads both keys, an older one never sees the second.
