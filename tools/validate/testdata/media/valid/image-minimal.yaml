@@ -1,0 +1,35 @@
+# Test fixture for tools/validate/media_test.go. Not a real model: the id, the
+# URLs, the hashes and the prices are made up (prices are USD and come from
+# the test-only table in the test, never from SPEC §7).
+id: test-pixel-4b
+display_name: Test Pixel 4B
+family: test-pixel
+params_b: 4
+architecture: dense
+license:
+  name: Apache-2.0
+  url: https://example.com/LICENSE
+payout_class: small
+kind: image
+runtime: sdcpp
+embeddings: false
+decision: false
+price_in_per_mtok: 0
+price_out_per_mtok: 0
+payout_share: 0.45
+image:
+  sizes: ["1024x1024"]
+  default_size: "1024x1024"
+  steps: 4
+  guidance: 0
+  formats: [png]
+  price_per_megapixel: 0.0025
+source_repo: https://huggingface.co/acme/test-pixel-GGUF
+quants:
+  - quant: fp16
+    artifact_url: https://huggingface.co/acme/test-pixel-GGUF/resolve/0123456789abcdef0123456789abcdef01234567/test-pixel-4b.safetensors
+    sha256: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1
+    size_bytes: 2460378560
+    min_vram_mb: 11776
+    min_ram_mb: 11776
+    notes: The footprint is the peak at the largest size, files included.

@@ -1,0 +1,62 @@
+# EXAMPLE, NOT A CATALOG ENTRY. The validator reads catalog/ only; nothing
+# serves, prices or publishes this file. It shows the shape of an image
+# manifest (schema/manifest.schema.json, kind: image; README "Speech and
+# image models") and is kept valid by a test in tools/validate.
+#
+# Real: the artifacts. URLs name the upstream commits; sha256 and size_bytes
+# are the Hugging Face tree API's lfs.oid / lfs.size at those commits, read
+# 2026-11-30. steps and guidance are upstream's: stable-diffusion.cpp's
+# docs/models/z_image.md at master-1163-0915ceb (--cfg-scale 1.0 --steps 8)
+# and the model card (8 function evaluations, no guidance; the card writes
+# that as guidance_scale=0.0 in diffusers' convention, where the runtime's
+# scale of 1.0 means the same thing).
+# PLACEHOLDER, each marked below: the price (SPEC §7 has no image rate, and
+# the validator refuses any image model until its row exists) and the list
+# of sizes.
+id: z-image-turbo
+display_name: Z-Image-Turbo
+family: z-image
+params_b: 6
+architecture: dense
+license:
+  name: Apache-2.0
+  url: https://huggingface.co/Tongyi-MAI/Z-Image-Turbo
+  notes: >-
+    Apache-2.0 per the model card (Tongyi-MAI/Z-Image-Turbo) and the cards
+    of the three repos the files come from. Not yet through the
+    LICENSES.md pass, which a catalog entry needs.
+payout_class: small
+kind: image
+runtime: sdcpp
+embeddings: false
+context_length: 0 # no context window; 0 or omitted
+price_in_per_mtok: 0 # images are not priced per token
+price_out_per_mtok: 0
+payout_share: 0.45 # the small class row
+image:
+  sizes: ["512x512", "768x768", "1024x1024"] # PLACEHOLDER list; 1024x1024 is the size the footprint was measured at
+  default_size: "1024x1024"
+  steps: 8
+  guidance: 1.0 # no classifier-free guidance: the model is distilled
+  formats: [png, jpeg]
+  price_per_megapixel: 0 # PLACEHOLDER: no rate in SPEC §7 yet (USD per output megapixel)
+source_repo: https://huggingface.co/leejet/Z-Image-Turbo-GGUF
+quants:
+  - quant: q4_k
+    artifact_url: https://huggingface.co/leejet/Z-Image-Turbo-GGUF/resolve/c61c0e422dc8b541b7548cf33a4ef8302b0f8085/z_image_turbo-Q4_K.gguf
+    sha256: 14b375ab4f226bc5378f68f37e899ef3c2242b8541e61e2bc1aff40976086fbd
+    size_bytes: 3864250304
+    files:
+      - role: vae
+        url: https://huggingface.co/Comfy-Org/Z-Image-Turbo/resolve/6fc90a3b1b653e935a0d175e260736de25b84df5/split_files/vae/ae.safetensors
+        sha256: afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38
+        size_bytes: 335304388
+      - role: llm # the text encoder: Qwen3 4B
+        url: https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/22c9fc8a8c7700b76a1789366280a6a5a1ad1120/Qwen3-4B-Q4_K_M.gguf
+        sha256: f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a
+        size_bytes: 2497281312
+    # Measured on ONE machine (Apple M3 Max, Metal, 2026-11-30): peak about
+    # 14 GB at 1024x1024, files loaded, VAE decode included. Unified memory,
+    # so the same figure twice.
+    min_vram_mb: 14336
+    min_ram_mb: 14336

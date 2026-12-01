@@ -1,0 +1,61 @@
+# Test fixture for tools/validate/media_test.go. Not a real model: the id, the
+# URLs, the hashes and the prices are made up (prices are USD and come from
+# the test-only table in the test, never from SPEC §7).
+# want: schema
+# want: at '/fingerprint_set_id': false schema
+id: test-pixel-4b
+display_name: Test Pixel 4B
+family: test-pixel
+params_b: 4
+architecture: dense
+license:
+  name: Apache-2.0
+  url: https://example.com/LICENSE
+payout_class: small
+kind: image
+runtime: sdcpp
+embeddings: false
+decision: false
+context_length: 0
+fingerprint_set_id: fp-gen-v1
+price_in_per_mtok: 0
+price_out_per_mtok: 0
+payout_share: 0.45
+image:
+  sizes: ["512x512", "768x768", "1024x1024", "1344x768"]
+  default_size: "1024x1024"
+  steps: 4
+  guidance: 1.0
+  distilled_guidance: 3.5
+  formats: [png, jpeg]
+  price_per_megapixel: 0.0025
+source_repo: https://huggingface.co/acme/test-pixel-GGUF
+quants:
+  - quant: q4_0
+    artifact_url: https://huggingface.co/acme/test-pixel-GGUF/resolve/0123456789abcdef0123456789abcdef01234567/test-pixel-4b-Q4_0.gguf
+    sha256: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1
+    size_bytes: 2460378560
+    files:
+      - role: vae
+        url: https://huggingface.co/acme/test-pixel-parts/resolve/0123456789abcdef0123456789abcdef01234567/split_files/vae/test-vae.safetensors
+        sha256: b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2
+        size_bytes: 336211292
+      - role: llm
+        url: https://huggingface.co/acme/test-pixel-parts/resolve/0123456789abcdef0123456789abcdef01234567/prompt-llm-Q4_K_M.gguf
+        sha256: c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3
+        size_bytes: 2497281312
+      - role: clip_l
+        url: https://huggingface.co/acme/test-pixel-parts/resolve/0123456789abcdef0123456789abcdef01234567/clip_l.safetensors
+        sha256: d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4
+        size_bytes: 246144152
+      - role: clip_g
+        url: https://huggingface.co/acme/test-pixel-parts/resolve/0123456789abcdef0123456789abcdef01234567/clip_g.safetensors
+        sha256: e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5
+        size_bytes: 1389382176
+      - role: t5xxl
+        url: https://huggingface.co/acme/test-pixel-parts/resolve/0123456789abcdef0123456789abcdef01234567/t5xxl_fp16.safetensors
+        sha256: TODO-verify
+        size_bytes: 9787841024
+    min_vram_mb: 11776
+    min_ram_mb: 11776
+    notes: The footprint is the peak at the largest size, files included.

@@ -106,24 +106,26 @@ jobs:
             echo "::error::emitted catalog contains a TODO placeholder"; exit 1; fi
           jq -e '.models | length > 0' catalog.json >/dev/null || {
             echo "::error::emitted catalog has no models"; exit 1; }
-          jq -e '[.models[] | .sha256, (.parts[]?.sha256), (.mmproj?.sha256 // empty)]
+          # Speech and image entries live under media_models (absent while
+          # the catalog has none); their files are pinned like parts.
+          jq -e '[(.models + (.media_models // []))[] | .sha256, (.parts[]?.sha256), (.mmproj?.sha256 // empty), (.files[]?.sha256)]
                  | all(test("^[0-9a-f]{64}$"))' catalog.json >/dev/null || {
             echo "::error::a sha256 in the emitted catalog is not a 64-hex digest"; exit 1; }
-          echo "- entries: $(jq '.models | length' catalog.json) (model, quant) pairs from $(find catalog -name '*.yaml' | wc -l | tr -d ' ') manifests" >> "$GITHUB_STEP_SUMMARY"
+          echo "- entries: $(jq '.models | length' catalog.json) (model, quant) pairs and $(jq '.media_models // [] | length' catalog.json) media entries from $(find catalog -name '*.yaml' | wc -l | tr -d ' ') manifests" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Diff against the current stable object
         run: |
           set -euo pipefail
           if curl -fsSL "${PUBLIC_URL}" -o stable-before.json; then
-            jq -r '.models[].id' stable-before.json | sort > before.ids
-            jq -r '.models[].id' catalog.json | sort > after.ids
+            jq -r '(.models + (.media_models // []))[].id' stable-before.json | sort > before.ids
+            jq -r '(.models + (.media_models // []))[].id' catalog.json | sort > after.ids
             {
               echo "- previous stable: $(jq '.models | length' stable-before.json) entries"
               echo "- added:"; comm -13 before.ids after.ids | sed 's/^/  - /'
               echo "- removed:"; comm -23 before.ids after.ids | sed 's/^/  - /'
               echo "- hash changed:"
-              jq -r '.models[] | "\(.id) \(.sha256)"' stable-before.json | sort > before.sha
-              jq -r '.models[] | "\(.id) \(.sha256)"' catalog.json | sort > after.sha
+              jq -r '(.models + (.media_models // []))[] | "\(.id) \(.sha256)"' stable-before.json | sort > before.sha
+              jq -r '(.models + (.media_models // []))[] | "\(.id) \(.sha256)"' catalog.json | sort > after.sha
               comm -12 before.ids after.ids | while read -r id; do
                 b=$(grep "^${id} " before.sha | cut -d' ' -f2); a=$(grep "^${id} " after.sha | cut -d' ' -f2)
                 [[ "$b" == "$a" ]] || echo "  - ${id}"

@@ -1,0 +1,32 @@
+# Test fixture for tools/validate/media_test.go. Not a real model: the id, the
+# URLs, the hashes and the prices are made up (prices are USD and come from
+# the test-only table in the test, never from SPEC §7).
+# want: schema
+# want: at '/decision': value must be true
+id: test-chat-8b
+display_name: Test Chat 8B
+family: test-chat
+params_b: 8.03
+architecture: dense
+license:
+  name: Apache-2.0
+  url: https://example.com/LICENSE
+payout_class: small
+context_length: 8192
+kind: decision
+embeddings: false
+decision: false
+fingerprint_set_id: fp-gen-v1
+price_in_per_mtok: 0.018
+price_out_per_mtok: 0.036
+payout_share: 0.45
+source_repo: https://example.com/test-chat
+quants:
+  - quant: Q4_K_M
+    artifact_url: https://example.com/test-chat/test-chat-8b-Q4_K_M.gguf
+    sha256: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1
+    size_bytes: 4920739232
+    min_vram_mb: 5800
+    min_ram_mb: 8192
+    tok_s_estimates:
+      rtx-4090: { min: 90, max: 140 }

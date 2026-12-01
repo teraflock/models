@@ -1,0 +1,84 @@
+# EXAMPLE, NOT A CATALOG ENTRY. The validator reads catalog/ only; nothing
+# serves, prices or publishes this file. It shows the shape of a speech
+# manifest (schema/manifest.schema.json, kind: speech; README "Speech and
+# image models") and is kept valid by a test in tools/validate.
+#
+# Real: the artifacts. URLs name the upstream commit; sha256 and size_bytes
+# are the Hugging Face tree API's lfs.oid / lfs.size at that commit, read
+# 2026-11-30. The voices are the English ones among the 54 `voice.*` tensors
+# the repo's convert.log lists at the same commit.
+# PLACEHOLDER: the price. SPEC §7 has no speech rate, and the validator
+# refuses any speech model until its row exists.
+#
+# llama.cpp serves it (runtime omitted = llamacpp): the model GGUF is the
+# main artifact and the second GGUF, which holds the decoder and every
+# voice, is the mmproj. Needs a runtime build with llama.cpp >= b12494.
+# Text input is English only (upstream card), hence the English voices.
+id: kokoro-82m
+display_name: Kokoro 82M
+family: kokoro
+params_b: 0.082
+architecture: dense
+license:
+  name: Apache-2.0
+  url: https://huggingface.co/hexgrad/Kokoro-82M
+  notes: >-
+    Apache-2.0 per the source model card (hexgrad/Kokoro-82M) and the GGUF
+    conversion's card (ggml-org/Kokoro-82M-GGUF). Not yet through the
+    LICENSES.md pass, which a catalog entry needs.
+payout_class: nano
+kind: speech
+embeddings: false
+price_in_per_mtok: 0 # speech is not priced per token
+price_out_per_mtok: 0
+payout_share: 0.40 # the nano class row
+speech:
+  voices:
+    # American English, female / male
+    - af_alloy
+    - af_aoede
+    - af_bella
+    - af_heart
+    - af_jessica
+    - af_kore
+    - af_nicole
+    - af_nova
+    - af_river
+    - af_sarah
+    - af_sky
+    - am_adam
+    - am_echo
+    - am_eric
+    - am_fenrir
+    - am_liam
+    - am_michael
+    - am_onyx
+    - am_puck
+    - am_santa
+    # British English, female / male
+    - bf_alice
+    - bf_emma
+    - bf_isabella
+    - bf_lily
+    - bm_daniel
+    - bm_fable
+    - bm_george
+    - bm_lewis
+  formats: [wav, pcm]
+  sample_rate: 24000
+  price_per_mchar: 0 # PLACEHOLDER: no rate in SPEC §7 yet (USD per million input characters)
+source_repo: https://huggingface.co/ggml-org/Kokoro-82M-GGUF
+quants:
+  - quant: F32
+    artifact_url: https://huggingface.co/ggml-org/Kokoro-82M-GGUF/resolve/ed4a98eab16351c7d803ff011e88267a5b036666/Kokoro-82M-F32.gguf
+    sha256: be19298184f1a2577eb20e4689f1e2b315cbf474c39e113f192991fef3c85c6e
+    size_bytes: 61774240
+    mmproj: # the decoder and the voices
+      url: https://huggingface.co/ggml-org/Kokoro-82M-GGUF/resolve/ed4a98eab16351c7d803ff011e88267a5b036666/mmproj-Kokoro-82M-F16.gguf
+      sha256: 071d20f53b7c5d64b08a24bff5dfb77c2ea0df843a7c6c2356998a735ec6929d
+      size_bytes: 208456512
+    # Measured on ONE machine (Apple M3 Max, 2026-11-30): about 350 MB idle,
+    # under 0.8 GB at peak for paragraph-sized input. Unified memory, so the
+    # same figure twice.
+    min_vram_mb: 820
+    min_ram_mb: 820
