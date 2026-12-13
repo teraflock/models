@@ -11,7 +11,6 @@ how they are fingerprinted** (SPEC §4.6, §7, §2.2, A2.4).
 
 ```
 catalog/                      one YAML manifest per model
-examples/                     example speech and image manifests (not catalog entries)
 fingerprints/prompts/         public challenge prompt sets
 schema/manifest.schema.json   JSON Schema for catalog manifests
 schema/fingerprint-prompts.schema.json
@@ -130,12 +129,10 @@ A manifest with `kind: speech` (served via `POST /v1/audio/speech`) or
 `kind: image` (`POST /v1/images/generations`) is a **media model**. It
 says what the gateway needs to validate a request and what a node needs to
 load the model. The contract is the proto design note
-`2026-11-30-media-output`. **The catalog has none yet**: SPEC §7 carries no
-speech or image rate, and the validator refuses a media model without one.
-[`examples/`](examples) holds three manifests with real, pinned artifacts
-and placeholder prices: Kokoro-82M (speech), FLUX.2 klein 4B and
-Z-Image-Turbo (image). The validator does not load that directory, and a
-test keeps them valid.
+`2026-11-30-media-output`. The catalog has three, at the provisional
+SPEC §7 rates of 2026-12-13: `kokoro-82m` (speech), `flux.2-klein-4b` and
+`z-image-turbo` (image). The validator refuses a media model whose rate is
+not in SPEC §7 and `mediaPricing`.
 
 A **speech** model is two GGUFs under llama.cpp: the model, and under
 `mmproj` the second file, which holds the decoder and every voice.
@@ -459,8 +456,8 @@ what is servable; `TERAFLOCK_CATALOG_REF` overrides that deliberately
    `context_length` from the source model card, and fill `tok_s_estimates`
    with prompt-processing tokens/sec (see [Decision models](#decision-models)).
 7. A speech or image model? Its USD rate goes into SPEC §7 first, then as
-   one line into `mediaPricing` (`tools/validate/media.go`). Start from a
-   manifest in `examples/`; steps 3 and 5 do not apply (token prices are
+   one line into `mediaPricing` (`tools/validate/media.go`). Start from
+   `catalog/kokoro-82m.yaml` or `catalog/z-image-turbo.yaml`; steps 3 and 5 do not apply (token prices are
    `0`, there is no fingerprint set), every artifact is on Hugging Face at
    a commit, and the memory figures are measured
    (see [Speech and image models](#speech-and-image-models)).

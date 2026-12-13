@@ -17,11 +17,10 @@ import (
 //     (schema, then cross-checks) in a scratch repo;
 //   - the cross-checks on their own, table-driven on structs, because the
 //     schema refuses most bad manifests before a cross-check can speak;
-//   - the examples under examples/, which must stay valid as the schema
-//     moves.
+//   - the catalog's own speech and image models, against the real table.
 //
-// SPEC §7 has no speech or image rate yet, so mediaPricing is empty and no
-// test may depend on a real row. Fixtures are priced from testMediaPrices,
+// Fixtures do not depend on the real SPEC §7 rows: they are priced from
+// testMediaPrices,
 // a made-up table for made-up model ids.
 
 // testMediaPrices stands in for the SPEC §7 media table in tests. The ids
@@ -836,45 +835,17 @@ func TestVerifyRemoteCoversMediaFiles(t *testing.T) {
 	}
 }
 
-// --- examples/ ----------------------------------------------------------------
+// --- catalog/ ------------------------------------------------------------------
 
-// examplePrices prices the examples for the test. Their unit prices are
-// the placeholder 0: SPEC §7 has no rate for any of them.
-var examplePrices = map[string]float64{
-	"kokoro-82m":      0,
-	"flux.2-klein-4b": 0,
-	"z-image-turbo":   0,
-}
-
-// The examples are not catalog entries (the validator reads catalog/
-// only), so nothing else keeps them in step with the schema. Each must
-// validate with a price row, be refused without one for that reason
-// alone, carry the placeholder price, and be pinned in full: their
-// hashes are real, read from the artifact host, so the release gate has
-// nothing to name.
-func TestExamplesValidate(t *testing.T) {
-	files, err := filepath.Glob(filepath.Join(repoRoot, "examples", "*.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	got := map[string]bool{}
-	for _, f := range files {
-		got[strings.TrimSuffix(filepath.Base(f), ".yaml")] = true
-	}
-	for id := range examplePrices {
-		if !got[id] {
-			t.Errorf("examples/%s.yaml is missing", id)
-		}
-	}
-	for id := range got {
-		if _, ok := examplePrices[id]; !ok {
-			t.Errorf("examples/%s.yaml has no entry in examplePrices", id)
-		}
-	}
-
-	for _, file := range files {
-		id := strings.TrimSuffix(filepath.Base(file), ".yaml")
+// The catalog's speech and image models carry exactly the SPEC §7 rate of
+// the real table, are pinned in full (the release gate has nothing to
+// name), and are refused for the missing rate alone when the table has no
+// row for them.
+func TestCatalogMediaModels(t *testing.T) {
+	want := map[string]float64{"kokoro-82m": 0.80, "flux.2-klein-4b": 0.009, "z-image-turbo": 0.005}
+	for id, price := range want {
 		t.Run(id, func(t *testing.T) {
+			file := filepath.Join(repoRoot, "catalog", id+".yaml")
 			raw, err := os.ReadFile(file)
 			if err != nil {
 				t.Fatal(err)
@@ -883,57 +854,31 @@ func TestExamplesValidate(t *testing.T) {
 			if err := yaml.Unmarshal(raw, &m); err != nil {
 				t.Fatal(err)
 			}
-			if m.ID != id {
-				t.Errorf("id %q does not match the filename", m.ID)
+			if m.ID != id || !m.isMedia() {
+				t.Fatalf("id %q kind %q: want media model %q", m.ID, m.Kind, id)
 			}
-			if !m.isMedia() {
-				t.Fatalf("kind %q: examples/ holds speech and image manifests", m.Kind)
+			got := 0.0
+			if m.Speech != nil {
+				got = m.Speech.PricePerMchar
 			}
-			if (m.Speech != nil && m.Speech.PricePerMchar != 0) || (m.Image != nil && m.Image.PricePerMegapixel != 0) {
-				t.Error("an example carries no rate: the unit price is the placeholder 0 until SPEC §7 has one")
+			if m.Image != nil {
+				got = m.Image.PricePerMegapixel
 			}
-
-			// Without a SPEC §7 row: refused, and for that reason only.
-			issues := runFixture(t, file, Options{})
-			if len(issues) != 1 {
-				t.Fatalf("want exactly the missing-rate issue on the real table, got %v", issues)
+			if got != price || mediaPricing[id] != price {
+				t.Errorf("price %g, table %g, want the SPEC §7 rate %g", got, mediaPricing[id], price)
 			}
-			assertIssue(t, issues, "the rate (USD) must be added to SPEC §7 first")
-
-			// With one: valid, release mode included (every hash is real).
-			useMediaPrices(t, examplePrices)
 			if issues := runFixture(t, file, Options{Release: true}); len(issues) != 0 {
-				t.Fatalf("unexpected issues: %v", issues)
+				t.Fatalf("unexpected issues on the real table: %v", issues)
 			}
 			if strings.Contains(string(raw), "sha256: "+shaPlaceholder) {
-				t.Errorf("an example is pinned in full; found a %s hash", shaPlaceholder)
+				t.Errorf("a media model is pinned in full; found a %s hash", shaPlaceholder)
 			}
+			useMediaPrices(t, map[string]float64{})
+			issues := runFixture(t, file, Options{})
+			if len(issues) != 1 {
+				t.Fatalf("want exactly the missing-rate issue without a row, got %v", issues)
+			}
+			assertIssue(t, issues, "the rate (USD) must be added to SPEC §7 first")
 		})
-	}
-}
-
-// The committed catalog carries no speech or image model: none can until
-// SPEC §7 has its rate, and TestRepoIsValid would fail on one. This pins
-// the other half: what Run and -verify-remote load is catalog/, never
-// examples/.
-func TestRunDoesNotLoadExamples(t *testing.T) {
-	useMediaPrices(t, map[string]float64{})
-	issues, err := Run(repoRoot)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, is := range issues {
-		if strings.Contains(is, "examples") {
-			t.Errorf("Run reported an example manifest: %s", is)
-		}
-	}
-	arts, err := collectRemoteArtifacts(repoRoot)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, a := range arts {
-		if strings.Contains(a.Label, "examples") {
-			t.Errorf("verify-remote would fetch an example: %s", a.Label)
-		}
 	}
 }

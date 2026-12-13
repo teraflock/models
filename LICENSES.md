@@ -112,6 +112,9 @@ flows down to API customers.
 | `laya` (decision) | Convai Innovations; base encoder ModernBERT-large is Apache-2.0 | `ggml-org/Laya-GGUF` |
 | `kev-4b` (decision) | Jared Palmer; base `Qwen/Qwen3.5-4B-Base` is Apache-2.0 | `ggml-org/Kev-4B-GGUF` |
 | `clef-flash`, `clef` (decision) | Cloudflare; bases `Qwen/Qwen3.5-9B`, `Qwen/Qwen3.8-27B` are Apache-2.0 | `ggml-org/Clef-Flash-GGUF`, `ggml-org/Clef-GGUF` |
+| `kokoro-82m` (speech) | hexgrad (`hexgrad/Kokoro-82M`) | `ggml-org/Kokoro-82M-GGUF` (model and decoder/voices GGUFs) |
+| `flux.2-klein-4b` (image) | Black Forest Labs (`black-forest-labs/FLUX.2-klein-4B`); text encoder `Qwen/Qwen3-4B` is Apache-2.0 | `leejet/FLUX.2-klein-4B-GGUF`; VAE from `black-forest-labs/FLUX.2-klein-4B` itself; `unsloth/Qwen3-4B-GGUF` |
+| `z-image-turbo` (image) | Tongyi-MAI (`Tongyi-MAI/Z-Image-Turbo`); VAE is FLUX.1's (`black-forest-labs/FLUX.1-schnell`, Apache-2.0); text encoder Qwen3-4B-Instruct-2507 is Apache-2.0 | `leejet/Z-Image-Turbo-GGUF`; `Comfy-Org/Z-Image-Turbo` (VAE, `ae.safetensors`, tagged apache-2.0); `unsloth/Qwen3-4B-Instruct-2507-GGUF` |
 
 Qwen2.5 caveat: the 0.5B/1.5B/7B/14B/32B checkpoints are Apache-2.0; the 3B
 and 72B are under the Qwen Research / Qwen licences and are **not** in the
@@ -123,6 +126,18 @@ same way that day): each source repo and each `ggml-org` GGUF repo is tagged
 1 is published under Apache-2.0; its base encoder, `jhu-clsp/mmBERT-small`,
 is MIT (no usage conditions either). OpenJev is CC BY-NC and is **not** in
 the catalog.
+
+Speech and image models (added 2026-12-13; checked the same way that
+day): every repo a file comes from, and each source model's repo, is tagged
+`apache-2.0`, is ungated, and ships no NOTICE file (Hugging Face API).
+`black-forest-labs/FLUX.1-schnell` itself asks for a click-through
+(`gated: auto`, and the API hides its file hashes from anonymous readers);
+the VAE is fetched from `Comfy-Org/Z-Image-Turbo`, which is ungated,
+tagged apache-2.0 and carries an `ae.safetensors` of the same size. That
+the two are the same bytes is expected (stable-diffusion.cpp's Z-Image
+doc names the FLUX.1-schnell VAE) but was not confirmed by hash. The FLUX.2 VAE is
+taken from the Apache-2.0 klein repo, not from `FLUX.2-dev`, which is
+under a non-commercial licence and is **not** in the catalog.
 
 **Answer:** redistribution and serving are permitted without usage
 conditions. Apache-2.0 §4 obligations when distributing:

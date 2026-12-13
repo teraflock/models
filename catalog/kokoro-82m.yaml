@@ -1,19 +1,19 @@
-# EXAMPLE, NOT A CATALOG ENTRY. The validator reads catalog/ only; nothing
-# serves, prices or publishes this file. It shows the shape of a speech
-# manifest (schema/manifest.schema.json, kind: speech; README "Speech and
-# image models") and is kept valid by a test in tools/validate.
+# Teraflock model manifest — schema/manifest.schema.json (kind: speech;
+# README "Speech and image models"). Served via POST /v1/audio/speech.
 #
-# Real: the artifacts. URLs name the upstream commit; sha256 and size_bytes
-# are the Hugging Face tree API's lfs.oid / lfs.size at that commit, read
-# 2026-11-30. The voices are the English ones among the 54 `voice.*` tensors
-# the repo's convert.log lists at the same commit.
-# PLACEHOLDER: the price. SPEC §7 has no speech rate, and the validator
-# refuses any speech model until its row exists.
+# URLs name the upstream commit; sha256 and size_bytes are the Hugging Face
+# tree API's lfs.oid / lfs.size at that commit, read 2026-11-30 and checked
+# again against the downloaded files 2026-12-13. The voices are the English
+# ones among the 54 `voice.*` tensors the repo's convert.log lists at the
+# same commit.
 #
 # llama.cpp serves it (runtime omitted = llamacpp): the model GGUF is the
 # main artifact and the second GGUF, which holds the decoder and every
-# voice, is the mmproj. Needs a runtime build with llama.cpp >= b12494.
-# Text input is English only (upstream card), hence the English voices.
+# voice, is the mmproj. Needs a runtime build with llama.cpp >= b12494
+# (stable is llamacpp-b12887-1). Text input is English only (upstream
+# card), hence the English voices.
+#
+# Price: SPEC §7 (2026-12-13, provisional), USD per million input characters.
 id: kokoro-82m
 display_name: Kokoro 82M
 family: kokoro
@@ -24,8 +24,9 @@ license:
   url: https://huggingface.co/hexgrad/Kokoro-82M
   notes: >-
     Apache-2.0 per the source model card (hexgrad/Kokoro-82M) and the GGUF
-    conversion's card (ggml-org/Kokoro-82M-GGUF). Not yet through the
-    LICENSES.md pass, which a catalog entry needs.
+    conversion's card (ggml-org/Kokoro-82M-GGUF); both repos ungated and
+    tagged apache-2.0, neither ships a NOTICE file. Checked 2026-12-13:
+    see LICENSES.md.
 payout_class: nano
 kind: speech
 embeddings: false
@@ -66,7 +67,7 @@ speech:
     - bm_lewis
   formats: [wav, pcm]
   sample_rate: 24000
-  price_per_mchar: 0 # PLACEHOLDER: no rate in SPEC §7 yet (USD per million input characters)
+  price_per_mchar: 0.80 # USD per million input characters, SPEC §7 (2026-12-13)
 source_repo: https://huggingface.co/ggml-org/Kokoro-82M-GGUF
 quants:
   - quant: F32

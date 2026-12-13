@@ -1,0 +1,73 @@
+# Teraflock model manifest — schema/manifest.schema.json (kind: image;
+# README "Speech and image models"). Served via POST /v1/images/generations.
+#
+# URLs name the upstream commits; sha256 and size_bytes are the Hugging
+# Face tree API's lfs.oid / lfs.size at those commits (read 2026-11-30;
+# the VAE 2026-12-13) and were checked against the downloaded files
+# 2026-12-13. steps and guidance are upstream's: the model card
+# (guidance_scale=1.0, num_inference_steps=4) and stable-diffusion.cpp's
+# docs/models/flux2.md at master-1163-0915ceb (--cfg-scale 1.0 --steps 4).
+# The text encoder is the one that doc names for the 4B variants: Qwen3 4B
+# (unsloth/Qwen3-4B-GGUF), not the Instruct-2507 file Z-Image uses.
+#
+# The VAE is Black Forest Labs' own file from the model's repo (the
+# diffusers-format vae/, Apache-2.0 like the model), which sd-server
+# loads directly; it replaces the Comfy-Org repackaging the first spike
+# used, whose bytes equal the VAE in the non-commercial FLUX.2-dev repo.
+#
+# No distilled_guidance: neither source sets one, and the transformer's
+# config has guidance_embeds: false.
+#
+# Sizes: each was generated on sdcpp-master-1163-0915ceb-1 (Apple M3 Max,
+# Metal, 2026-12-13): 512x512 12 s, 768x768 25 s, 1024x1024 42 s.
+#
+# Price: SPEC §7 (2026-12-13, provisional), USD per output megapixel.
+id: flux.2-klein-4b
+display_name: FLUX.2 [klein] 4B
+family: flux.2
+params_b: 4
+architecture: dense
+license:
+  name: Apache-2.0
+  url: https://huggingface.co/black-forest-labs/FLUX.2-klein-4B
+  notes: >-
+    Apache-2.0 per the model card (black-forest-labs/FLUX.2-klein-4B) and
+    the GGUF conversion's (leejet/FLUX.2-klein-4B-GGUF); the VAE comes
+    from the model's own repo; the text encoder is Qwen3-4B (Apache-2.0,
+    unsloth/Qwen3-4B-GGUF). All repos ungated and tagged apache-2.0, none
+    ships a NOTICE file. Checked 2026-12-13: see LICENSES.md.
+payout_class: small
+kind: image
+runtime: sdcpp
+embeddings: false
+context_length: 0 # no context window; 0 or omitted
+price_in_per_mtok: 0 # images are not priced per token
+price_out_per_mtok: 0
+payout_share: 0.45 # the small class row
+image:
+  sizes: ["512x512", "768x768", "1024x1024"] # each generated on the pinned runtime; the footprint was measured at 1024x1024
+  default_size: "1024x1024"
+  steps: 4
+  guidance: 1.0 # no classifier-free guidance: the model is distilled
+  formats: [png, jpeg]
+  price_per_megapixel: 0.009 # USD per output megapixel, SPEC §7 (2026-12-13)
+source_repo: https://huggingface.co/leejet/FLUX.2-klein-4B-GGUF
+quants:
+  - quant: q4_0
+    artifact_url: https://huggingface.co/leejet/FLUX.2-klein-4B-GGUF/resolve/3b1f5a9dc3abb32238b053aeb3d823c30afdacbd/flux-2-klein-4b-Q4_0.gguf
+    sha256: d1023499ef3f2f82ff7c50e6778495195c1b6cc34835741778868428111f9ff4
+    size_bytes: 2460378560
+    files:
+      - role: vae
+        url: https://huggingface.co/black-forest-labs/FLUX.2-klein-4B/resolve/e7b7dc27f91deacad38e78976d1f2b499d76a294/vae/diffusion_pytorch_model.safetensors
+        sha256: ca70d2202afe6415bdbcb8793ba8cd99fd159cfe6192381504d6c4d3036e0f04
+        size_bytes: 168120878
+      - role: llm # the text encoder: Qwen3 4B
+        url: https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/22c9fc8a8c7700b76a1789366280a6a5a1ad1120/Qwen3-4B-Q4_K_M.gguf
+        sha256: f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a
+        size_bytes: 2497281312
+    # Measured on ONE machine (Apple M3 Max, Metal, 2026-11-30): peak about
+    # 11.5 GB at 1024x1024, files loaded, VAE decode included. Unified
+    # memory, so the same figure twice.
+    min_vram_mb: 11776
+    min_ram_mb: 11776

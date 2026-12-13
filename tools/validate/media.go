@@ -89,16 +89,21 @@ type File struct {
 // (image.price_per_megapixel). The control plane converts to credits when
 // it loads the catalog; nothing here is in credits.
 //
-// It is EMPTY on purpose. The rates are not decided (teraflock/docs#48),
-// and a media manifest whose model has no row here fails validation, so no
+// A media manifest whose model has no row here fails validation, so no
 // speech or image model can enter the catalog before its rate is in the
 // SPEC. Once SPEC §7 carries the rate, adding the model is one line:
 //
 //	"<model-id>": <USD rate from SPEC §7>,
 //
+// The rows are SPEC §7's of 2026-12-13 (provisional, teraflock/docs#48).
+//
 // The payout share is not in this table: a media model copies the share
 // of its payout_class row (classPricing), like every other model.
-var mediaPricing = map[string]float64{}
+var mediaPricing = map[string]float64{
+	"kokoro-82m":      0.80,  // per million input characters
+	"flux.2-klein-4b": 0.009, // per output megapixel
+	"z-image-turbo":   0.005, // per output megapixel
+}
 
 // fileRoles are the roles a quant's `files` entry may carry: the image
 // runtime's own slot names (the VAE, and whichever text encoders the

@@ -1,0 +1,70 @@
+# Teraflock model manifest — schema/manifest.schema.json (kind: image;
+# README "Speech and image models"). Served via POST /v1/images/generations.
+#
+# URLs name the upstream commits; sha256 and size_bytes are the Hugging
+# Face tree API's lfs.oid / lfs.size at those commits (read 2026-11-30)
+# and were checked against the downloaded files 2026-12-13. steps and
+# guidance are upstream's: stable-diffusion.cpp's docs/models/z_image.md
+# at master-1163-0915ceb (--cfg-scale 1.0 --steps 8) and the model card (8
+# function evaluations, no guidance; the card writes that as
+# guidance_scale=0.0 in diffusers' convention, where the runtime's scale
+# of 1.0 means the same thing).
+#
+# The text encoder is the one that doc names: Qwen3-4B-Instruct-2507
+# (unsloth/Qwen3-4B-Instruct-2507-GGUF), the same file, byte for byte, as
+# the catalog's qwen3-4b-instruct-2507 Q4_K_M chat model.
+#
+# Sizes: each was generated on sdcpp-master-1163-0915ceb-1 (Apple M3 Max,
+# Metal, 2026-12-13): 512x512 25 s, 768x768 61 s, 1024x1024 115 s.
+#
+# Price: SPEC §7 (2026-12-13, provisional), USD per output megapixel.
+id: z-image-turbo
+display_name: Z-Image-Turbo
+family: z-image
+params_b: 6
+architecture: dense
+license:
+  name: Apache-2.0
+  url: https://huggingface.co/Tongyi-MAI/Z-Image-Turbo
+  notes: >-
+    Apache-2.0 per the model card (Tongyi-MAI/Z-Image-Turbo) and the cards
+    of the three repos the files come from (leejet/Z-Image-Turbo-GGUF,
+    Comfy-Org/Z-Image-Turbo for the FLUX.1 VAE, and
+    unsloth/Qwen3-4B-Instruct-2507-GGUF). All ungated and tagged
+    apache-2.0, none ships a NOTICE file. Checked 2026-12-13: see
+    LICENSES.md.
+payout_class: small
+kind: image
+runtime: sdcpp
+embeddings: false
+context_length: 0 # no context window; 0 or omitted
+price_in_per_mtok: 0 # images are not priced per token
+price_out_per_mtok: 0
+payout_share: 0.45 # the small class row
+image:
+  sizes: ["512x512", "768x768", "1024x1024"] # each generated on the pinned runtime; the footprint was measured at 1024x1024
+  default_size: "1024x1024"
+  steps: 8
+  guidance: 1.0 # no classifier-free guidance: the model is distilled
+  formats: [png, jpeg]
+  price_per_megapixel: 0.005 # USD per output megapixel, SPEC §7 (2026-12-13)
+source_repo: https://huggingface.co/leejet/Z-Image-Turbo-GGUF
+quants:
+  - quant: q4_k
+    artifact_url: https://huggingface.co/leejet/Z-Image-Turbo-GGUF/resolve/c61c0e422dc8b541b7548cf33a4ef8302b0f8085/z_image_turbo-Q4_K.gguf
+    sha256: 14b375ab4f226bc5378f68f37e899ef3c2242b8541e61e2bc1aff40976086fbd
+    size_bytes: 3864250304
+    files:
+      - role: vae
+        url: https://huggingface.co/Comfy-Org/Z-Image-Turbo/resolve/6fc90a3b1b653e935a0d175e260736de25b84df5/split_files/vae/ae.safetensors
+        sha256: afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38
+        size_bytes: 335304388
+      - role: llm # the text encoder: Qwen3 4B Instruct 2507
+        url: https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/a06e946bb6b655725eafa393f4a9745d460374c9/Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+        sha256: 3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597
+        size_bytes: 2497281120
+    # Measured on ONE machine (Apple M3 Max, Metal, 2026-11-30): peak about
+    # 14 GB at 1024x1024, files loaded, VAE decode included. Unified memory,
+    # so the same figure twice.
+    min_vram_mb: 14336
+    min_ram_mb: 14336
