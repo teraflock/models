@@ -33,20 +33,23 @@ type flatCatalog struct {
 // so a node, the scheduler and this repo always name a servable artifact
 // identically.
 type flatModel struct {
-	ID            string  `json:"id"`
-	DisplayName   string  `json:"display_name"`
-	Family        string  `json:"family"`
-	ParamsB       float64 `json:"params_b"`
-	Quant         string  `json:"quant"`
-	SHA256        string  `json:"sha256"`
-	MinVRAMMB     int64   `json:"min_vram_mb"`
-	MinRAMMB      int64   `json:"min_ram_mb"`
-	License       string  `json:"license"`
-	ArtifactURL   string  `json:"artifact_url"`
-	SizeBytes     int64   `json:"size_bytes"`
-	PayoutClass   string  `json:"payout_class"`
-	ContextLength int     `json:"context_length"`
-	Embeddings    bool    `json:"embeddings"`
+	ID          string  `json:"id"`
+	DisplayName string  `json:"display_name"`
+	Family      string  `json:"family"`
+	ParamsB     float64 `json:"params_b"`
+	Quant       string  `json:"quant"`
+	SHA256      string  `json:"sha256"`
+	MinVRAMMB   int64   `json:"min_vram_mb"`
+	MinRAMMB    int64   `json:"min_ram_mb"`
+	License     string  `json:"license"`
+	ArtifactURL string  `json:"artifact_url"`
+	SizeBytes   int64   `json:"size_bytes"`
+	// OnDemandBytes is written only for a quant that declares it, so the
+	// record of every other model is byte-for-byte what it was.
+	OnDemandBytes int64  `json:"on_demand_bytes,omitempty"`
+	PayoutClass   string `json:"payout_class"`
+	ContextLength int    `json:"context_length"`
+	Embeddings    bool   `json:"embeddings"`
 	// Decision is always written (true or false, like Embeddings): the
 	// entry is a typed decision model served via /v1/systemone. Mirrors
 	// flock.types.v1.ModelSpec.decision.
@@ -140,6 +143,7 @@ func EmitFlatWith(root string, opts Options) ([]byte, error) {
 				License:       m.License.Name,
 				ArtifactURL:   q.ArtifactURL,
 				SizeBytes:     q.SizeBytes,
+				OnDemandBytes: q.OnDemandBytes,
 				PayoutClass:   m.PayoutClass,
 				ContextLength: m.ContextLength,
 				Embeddings:    m.Embeddings,

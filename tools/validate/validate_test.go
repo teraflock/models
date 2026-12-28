@@ -407,3 +407,36 @@ func TestUDQuantRules(t *testing.T) {
 		t.Fatal("UD-IQ* names are not on the whitelist")
 	}
 }
+
+// on_demand_bytes lowers what the memory floors are judged against, and
+// only that: the rest of the artifact still has to fit.
+func TestOnDemandBytes(t *testing.T) {
+	q := validQuant()
+	sizeMB := (q.SizeBytes + (1 << 20) - 1) >> 20
+	q.OnDemandBytes = q.SizeBytes / 2
+	heldMB := (q.SizeBytes - q.OnDemandBytes + (1 << 20) - 1) >> 20
+
+	// Floors between the held size and the artifact size are accepted.
+	q.MinVRAMMB, q.MinRAMMB = heldMB, heldMB
+	for _, is := range CheckQuant(q) {
+		if strings.Contains(is, "min_vram_mb") || strings.Contains(is, "min_ram_mb") || strings.Contains(is, "on_demand_bytes") {
+			t.Errorf("floors at the held size (%d MB of %d): %s", heldMB, sizeMB, is)
+		}
+	}
+	// Without the field the same floors are refused.
+	plain := q
+	plain.OnDemandBytes = 0
+	assertIssue(t, CheckQuant(plain), "min_vram_mb")
+	assertIssue(t, CheckQuant(plain), "below the artifact size")
+
+	// Below the held size is refused, and the message says which size.
+	q.MinVRAMMB, q.MinRAMMB = heldMB-1, heldMB-1
+	assertIssue(t, CheckQuant(q), "below the artifact size less on_demand_bytes")
+
+	// A figure that leaves nothing to load, or is negative, is refused.
+	q = validQuant()
+	q.OnDemandBytes = q.SizeBytes
+	assertIssue(t, CheckQuant(q), "not smaller than size_bytes")
+	q.OnDemandBytes = -1
+	assertIssue(t, CheckQuant(q), "is negative")
+}

@@ -336,6 +336,11 @@
           "minimum": 1,
           "description": "Total download size in bytes: the single file, or the sum of parts (the validator enforces equality). mmproj is not included."
         },
+        "on_demand_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Optional. The part of size_bytes the runtime reads from disk as it needs it and never holds whole in memory: the byte size of a row-lookup tensor such as Qwen4's per_layer_token_embd.weight, read from the GGUF tensor table (next tensor's offset minus its own). Must be smaller than size_bytes. min_vram_mb / min_ram_mb are judged against size_bytes less this, and flockd's memory estimate charges a tenth of it. Omit for every model whose weights are all held in memory."
+        },
         "parts": {
           "type": "array",
           "minItems": 2,

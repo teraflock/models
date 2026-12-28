@@ -12,11 +12,15 @@
 # 20 GB resident against a 32.9 GB download, 60 tok/s decode. The 2B MTP
 # head is a separate file and stays uncatalogued (models#5).
 #
-# min_vram_mb / min_ram_mb are nevertheless set from the download size:
-# the validator and flockd's memory plan both size a model from its files
-# and know nothing of a table left on disk. That keeps the model off 24 GB
-# cards it would probably fit; lower the floors when both learn to
-# discount it.
+# on_demand_bytes is that table: per_layer_token_embd.weight, 11,520,258,048
+# bytes in both quants (it is not quantized), read from the tensor table of
+# part 2 (the next tensor's offset minus its own). min_vram_mb / min_ram_mb
+# are sized from what is left: the other weights (20.4 GB at Q4_K_M,
+# 35.7 GB at Q8_0), the projector, and room for a working KV cache.
+# flockd charges a tenth of the table on top (flockd v0.10.2 and later;
+# older daemons ignore the field and size the model from its whole
+# download). Only Q4_K_M on Apple Silicon was measured; the Q8_0 floors
+# follow the same arithmetic, and no discrete GPU has run either quant.
 #
 # Needs llama.cpp b13368 or later (ggml-org/llama.cpp#33626): b12887 stops
 # at "unknown pre-tokenizer type: 'qwen4'". Checked on b13368 with the
@@ -61,12 +65,13 @@ quants:
         sha256: 70d8ede707bb6c36bdd91c3d728b76378e61a991177cdcc7b65bee70dde5f5e7
         size_bytes: 4897230240
     size_bytes: 32897838496 # sum of the parts
+    on_demand_bytes: 11520258048 # per_layer_token_embd.weight (see header)
     mmproj: # vision projector (same file for both quants)
       url: https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/3491e7cd686ae33d406931faf76db98fc6cb9c06/mmproj-Qwen4-35B-A3B-Q8_0.gguf
       sha256: a9a7a9f782a7865bf7df063814d0c7914d4c726979c397f9bcad7bd8a79cc491
       size_bytes: 614194208
-    min_vram_mb: 36000 # download + projector + headroom (see header)
-    min_ram_mb: 40960
+    min_vram_mb: 25600 # 20.4 GB held weights + projector + KV (see header)
+    min_ram_mb: 25600
     tok_s_estimates: # estimates (3B active decode)
       m2-max: { min: 42, max: 70 }
       m4-max: { min: 56, max: 90 }
@@ -84,12 +89,13 @@ quants:
         sha256: 1711040e2f336c3772a028c25efd184327278ee07461ae4f2e913da883f15a8d
         size_bytes: 6373625248
     size_bytes: 49003965856 # sum of the parts
+    on_demand_bytes: 11520258048 # per_layer_token_embd.weight (see header)
     mmproj: # vision projector (same file for both quants)
       url: https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/3491e7cd686ae33d406931faf76db98fc6cb9c06/mmproj-Qwen4-35B-A3B-Q8_0.gguf
       sha256: a9a7a9f782a7865bf7df063814d0c7914d4c726979c397f9bcad7bd8a79cc491
       size_bytes: 614194208
-    min_vram_mb: 51200 # download + projector + headroom (see header)
-    min_ram_mb: 57344
+    min_vram_mb: 43008 # 35.7 GB held weights + projector + KV (see header)
+    min_ram_mb: 43008
     tok_s_estimates: # estimates
       m2-max: { min: 30, max: 52 }
       m4-max: { min: 42, max: 68 }

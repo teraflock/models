@@ -501,6 +501,15 @@ equals the sum of the parts; each part and the `mmproj` pinned with a real
 sha256 or `TODO-verify`; listing shard 1 alone under `artifact_url` is
 rejected. `min_vram_mb`/`min_ram_mb` sanity uses the summed size.
 
+**`on_demand_bytes` (optional, per quant).** Some models carry a table the
+runtime reads from disk row by row and never holds whole in memory: Qwen4's
+`per_layer_token_embd.weight` is 11.5 GB of a 32.9 GB download. Declare its
+byte size (from the GGUF tensor table: the next tensor's offset minus its
+own) and the `min_vram_mb`/`min_ram_mb` floors are judged against
+`size_bytes` less that figure; flockd's memory estimate charges a tenth of
+it. It must be smaller than `size_bytes`. Leave it out for every model
+whose weights are all held in memory, which is nearly all of them.
+
 Where the hashes come from: shards usually live in a subdirectory, so query
 `https://huggingface.co/api/models/<repo>/tree/<commit>/<subdir>` (or
 `tree/<commit>?recursive=true`), at the same commit the URLs name; each LFS entry carries `lfs.oid` (the SHA-256

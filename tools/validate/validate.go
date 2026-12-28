@@ -67,6 +67,11 @@ type Quant struct {
 	// SizeBytes is the total download: the single file or the sum of Parts
 	// (mmproj excluded). Readers that predate Parts keep budgeting on it.
 	SizeBytes int64 `yaml:"size_bytes"`
+	// OnDemandBytes is the part of SizeBytes the runtime reads from disk
+	// as it needs it and never holds whole in memory (a row-lookup table
+	// such as Qwen4's per_layer_token_embd). The memory floors are judged
+	// against the rest. 0 = the whole artifact is held in memory.
+	OnDemandBytes int64 `yaml:"on_demand_bytes"`
 	// Parts is the sharded alternative to ArtifactURL/SHA256: every
 	// -NNNNN-of-NNNNN shard, in series order, each pinned.
 	Parts []Part `yaml:"parts"`
@@ -529,15 +534,30 @@ func CheckQuant(q Quant) []string {
 	// must not be absurdly padded (>4x artifact size suggests a typo).
 	// size_bytes is the total across parts (checkParts enforces the sum), so
 	// a sharded model is judged on what it actually occupies in memory.
+	//
+	// on_demand_bytes is the one exception to "the artifact must fit": the
+	// bytes a runtime reads from disk as it needs them are not held in
+	// memory, so the floors are judged against the rest. The figure has to
+	// leave something to load.
 	sizeMB := (q.SizeBytes + (1 << 20) - 1) >> 20
-	if q.MinVRAMMB < sizeMB {
-		issues = append(issues, fmt.Sprintf("min_vram_mb %d is below the artifact size (%d MB) — model cannot fit", q.MinVRAMMB, sizeMB))
+	heldMB, held := sizeMB, "artifact size"
+	switch {
+	case q.OnDemandBytes < 0:
+		issues = append(issues, fmt.Sprintf("on_demand_bytes %d is negative", q.OnDemandBytes))
+	case q.OnDemandBytes > 0 && q.OnDemandBytes >= q.SizeBytes:
+		issues = append(issues, fmt.Sprintf("on_demand_bytes %d is not smaller than size_bytes %d — nothing would be left to load", q.OnDemandBytes, q.SizeBytes))
+	case q.OnDemandBytes > 0:
+		heldMB = (q.SizeBytes - q.OnDemandBytes + (1 << 20) - 1) >> 20
+		held = "artifact size less on_demand_bytes"
+	}
+	if q.MinVRAMMB < heldMB {
+		issues = append(issues, fmt.Sprintf("min_vram_mb %d is below the %s (%d MB) — model cannot fit", q.MinVRAMMB, held, heldMB))
 	}
 	if q.MinVRAMMB > sizeMB*4 {
 		issues = append(issues, fmt.Sprintf("min_vram_mb %d is more than 4x the artifact size (%d MB) — suspicious", q.MinVRAMMB, sizeMB))
 	}
-	if q.MinRAMMB < sizeMB {
-		issues = append(issues, fmt.Sprintf("min_ram_mb %d is below the artifact size (%d MB) — CPU/unified serving cannot fit", q.MinRAMMB, sizeMB))
+	if q.MinRAMMB < heldMB {
+		issues = append(issues, fmt.Sprintf("min_ram_mb %d is below the %s (%d MB) — CPU/unified serving cannot fit", q.MinRAMMB, held, heldMB))
 	}
 
 	for hw, env := range q.TokS {
