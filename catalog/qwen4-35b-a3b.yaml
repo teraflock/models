@@ -1,0 +1,97 @@
+# Teraflock model manifest — schema/manifest.schema.json
+# sha256/size_bytes verified against the HuggingFace API (ggml-org/Qwen4-35B-A3B-GGUF), 2026-12-27.
+# tok_s_estimates are rough single-stream decode estimates, NOT benchmarks.
+#
+# MoE: 35B / 3B active (256 experts, 8 routed + 1 shared), the Qwen4
+# successor to qwen3.6-35b-a3b, with a native 1M context. Upstream counts
+# "35B with 3B activated, plus 20B n-gram embedding and 2B MTP". Classed
+# (and priced) on the 35B: the n-gram table is a lookup that llama.cpp
+# reads from disk on demand (--lazy-mode auto, the default), so it adds
+# download size but is not held in memory. Measured 2026-12-27 on
+# darwin/arm64 metal (M3 Max, llama.cpp b13368, Q4_K_M, 32k context): about
+# 20 GB resident against a 32.9 GB download, 60 tok/s decode. The 2B MTP
+# head is a separate file and stays uncatalogued (models#5).
+#
+# min_vram_mb / min_ram_mb are nevertheless set from the download size:
+# the validator and flockd's memory plan both size a model from its files
+# and know nothing of a table left on disk. That keeps the model off 24 GB
+# cards it would probably fit; lower the floors when both learn to
+# discount it.
+#
+# Needs llama.cpp b13368 or later (ggml-org/llama.cpp#33626): b12887 stops
+# at "unknown pre-tokenizer type: 'qwen4'". Checked on b13368 with the
+# Q4_K_M weights: text and image prompts answer correctly and repeat
+# exactly under a fixed seed at temperature 0.
+#
+# Sharded as published: three parts per quant, part 1 an 11 MB header.
+#
+# Vision-language: both quants pin the Q8_0 projector (mmproj), the same
+# choice as qwen3.6-35b-a3b (docs#33; image tokens are prompt tokens,
+# docs#39).
+id: qwen4-35b-a3b
+display_name: Qwen4 35B A3B
+family: qwen4
+params_b: 35.0
+active_params_b: 3.0
+architecture: moe
+license:
+  name: Apache-2.0
+  url: https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/main/LICENSE
+  notes: >-
+    Apache-2.0 (OSI). No usage or relicensing conditions; upstream ships no
+    NOTICE file, so §4(d) adds nothing. Checked 2026-12-27: see LICENSES.md.
+payout_class: mid
+context_length: 1048576
+embeddings: false
+fingerprint_set_id: fp-gen-v1
+price_in_per_mtok: 0.075 # USD per Mtok interactive, batch 0.5x — SPEC §7 (2026-09-12)
+price_out_per_mtok: 0.29
+payout_share: 0.65 # share of the charge paid to the node
+source_repo: https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF
+quants:
+  - quant: Q4_K_M
+    parts:
+      - url: https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/3491e7cd686ae33d406931faf76db98fc6cb9c06/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf
+        sha256: 3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c
+        size_bytes: 10948032
+      - url: https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/3491e7cd686ae33d406931faf76db98fc6cb9c06/Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf
+        sha256: 5adee87dac6970b651dae0221d822f8ffbe99f3dbd49b9f654c750ae091a0634
+        size_bytes: 27989660224
+      - url: https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/3491e7cd686ae33d406931faf76db98fc6cb9c06/Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf
+        sha256: 70d8ede707bb6c36bdd91c3d728b76378e61a991177cdcc7b65bee70dde5f5e7
+        size_bytes: 4897230240
+    size_bytes: 32897838496 # sum of the parts
+    mmproj: # vision projector (same file for both quants)
+      url: https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/3491e7cd686ae33d406931faf76db98fc6cb9c06/mmproj-Qwen4-35B-A3B-Q8_0.gguf
+      sha256: a9a7a9f782a7865bf7df063814d0c7914d4c726979c397f9bcad7bd8a79cc491
+      size_bytes: 614194208
+    min_vram_mb: 36000 # download + projector + headroom (see header)
+    min_ram_mb: 40960
+    tok_s_estimates: # estimates (3B active decode)
+      m2-max: { min: 42, max: 70 }
+      m4-max: { min: 56, max: 90 }
+      rtx-4090-pair: { min: 105, max: 160 }
+      cpu-avx2: { min: 6, max: 13 }
+  - quant: Q8_0
+    parts:
+      - url: https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/3491e7cd686ae33d406931faf76db98fc6cb9c06/Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf
+        sha256: b03df4acf9c15005f646f0fe5800e08f6612d8e91542037c5efec740752afe97
+        size_bytes: 10948032
+      - url: https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/3491e7cd686ae33d406931faf76db98fc6cb9c06/Qwen4-35B-A3B-Q8_0-00002-of-00003.gguf
+        sha256: 3c4409015f3c39342f41797094ba5d0789c4001c8cf5ad0162292f9737146ff7
+        size_bytes: 42619392576
+      - url: https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/3491e7cd686ae33d406931faf76db98fc6cb9c06/Qwen4-35B-A3B-Q8_0-00003-of-00003.gguf
+        sha256: 1711040e2f336c3772a028c25efd184327278ee07461ae4f2e913da883f15a8d
+        size_bytes: 6373625248
+    size_bytes: 49003965856 # sum of the parts
+    mmproj: # vision projector (same file for both quants)
+      url: https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/3491e7cd686ae33d406931faf76db98fc6cb9c06/mmproj-Qwen4-35B-A3B-Q8_0.gguf
+      sha256: a9a7a9f782a7865bf7df063814d0c7914d4c726979c397f9bcad7bd8a79cc491
+      size_bytes: 614194208
+    min_vram_mb: 51200 # download + projector + headroom (see header)
+    min_ram_mb: 57344
+    tok_s_estimates: # estimates
+      m2-max: { min: 30, max: 52 }
+      m4-max: { min: 42, max: 68 }
+      rtx-4090-pair: { min: 80, max: 125 }
+      cpu-avx2: { min: 4, max: 9 }
