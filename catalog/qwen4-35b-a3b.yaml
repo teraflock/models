@@ -54,6 +54,10 @@ payout_share: 0.65 # share of the charge paid to the node
 source_repo: https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF
 quants:
   - quant: Q4_K_M
+    capabilities: # set by `certify apply` from certification/reports, never by hand
+      tools: true
+      tool_choice_forced: true
+      structured_output: true
     parts:
       - url: https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/3491e7cd686ae33d406931faf76db98fc6cb9c06/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf
         sha256: 3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c
