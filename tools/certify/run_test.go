@@ -746,18 +746,73 @@ func TestOpenAITargetRequestsAndVerdicts(t *testing.T) {
 	}
 }
 
-func TestReasoningOnSendsNoSwitch(t *testing.T) {
-	root := miniSuite(t, "  - id: auto-reasoning\n    reasoning: \"on\"\n    max_tokens: 100\n    tools: weather\n    parallel: false\n    messages: [{ role: user, content: \"Weather in Paris?\" }]\n    expect: { finish: tool_calls }\n")
+// What each reasoning setting puts on the wire, per target and choice.
+func TestReasoningOnTheWire(t *testing.T) {
+	auto := "    tools: weather\n    parallel: false\n"
+	named := "    tools: weather\n    tool_choice: named\n    tool_name: get_time\n"
+	for _, tc := range []struct {
+		name, group, reasoning, choice string
+		llama                          string // chat_template_kwargs; "null" = not sent
+		openai                         any    // reasoning_effort; nil = not sent
+	}{
+		{"auto, no effort named: the template's default", "tools", "default", auto, "null", nil},
+		{"auto, none", "tools", "off", auto, `{"enable_thinking":false}`, "none"},
+		{"auto, low", "tools", "low", auto, `{"reasoning_effort":"low"}`, "low"},
+		// A forced choice that names no effort is served with reasoning
+		// off. The node does that: the customer's request says nothing.
+		{"forced, no effort named: off", "tool_choice_forced", "default", named, `{"enable_thinking":false}`, nil},
+		{"forced, none", "tool_choice_forced", "off", named, `{"enable_thinking":false}`, "none"},
+		{"forced, low: the request's effort is kept", "tool_choice_forced", "low", named, `{"reasoning_effort":"low"}`, "low"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			body := "  - id: the-case\n    reasoning: " + tc.reasoning + "\n    max_tokens: 100\n" + tc.choice +
+				"    messages: [{ role: user, content: \"Weather in Paris?\" }]\n    expect: { finish: tool_calls }\n"
+			root := miniSuite(t, "")
+			path := filepath.Join(root, "certification/cases", tc.group+".yaml")
+			if err := os.WriteFile(path, []byte("group: "+tc.group+"\ncases:\n"+body), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			for _, kind := range []string{"llama-server", "openai"} {
+				f := newFakeServer(t)
+				f.answer = func(b map[string]any) (int, map[string]any, string) {
+					if _, ok := b["tool_choice"].(map[string]any); ok {
+						return 200, map[string]any{"tool_calls": []any{wireCall("call_n", "get_time", `{"city":"Paris"}`)}}, "tool_calls"
+					}
+					return goodModel(b)
+				}
+				rep, err := runMini(t, root, f, kind, func(cfg *RunConfig) { cfg.CaseIDs = []string{"the-case"} })
+				if err != nil {
+					t.Fatal(err)
+				}
+				if c := findCase(t, rep, "the-case"); !c.Passed {
+					t.Fatalf("%s: %+v", kind, c.Failures)
+				}
+				b := f.bodies[0]
+				if kind == "llama-server" {
+					if got, _ := json.Marshal(b["chat_template_kwargs"]); string(got) != tc.llama {
+						t.Errorf("llama-server chat_template_kwargs = %s, want %s", got, tc.llama)
+					}
+					if b["reasoning_effort"] != nil {
+						t.Errorf("llama-server must not send a top-level reasoning_effort: %v", b["reasoning_effort"])
+					}
+				} else {
+					if b["reasoning_effort"] != tc.openai || b["chat_template_kwargs"] != nil {
+						t.Errorf("openai reasoning_effort = %v (kwargs %v), want %v", b["reasoning_effort"], b["chat_template_kwargs"], tc.openai)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestParallelFalseOnTheWire(t *testing.T) {
+	root := miniSuite(t, "  - id: auto-reasoning\n    reasoning: default\n    max_tokens: 100\n    tools: weather\n    parallel: false\n    messages: [{ role: user, content: \"Weather in Paris?\" }]\n    expect: { finish: tool_calls }\n")
 	for _, kind := range []string{"llama-server", "openai"} {
 		f := newFakeServer(t)
 		if _, err := runMini(t, root, f, kind, func(cfg *RunConfig) { cfg.CaseIDs = []string{"auto-reasoning"} }); err != nil {
 			t.Fatal(err)
 		}
-		b := f.bodies[0]
-		if b["chat_template_kwargs"] != nil || b["reasoning_effort"] != nil {
-			t.Errorf("%s: reasoning on is the default, nothing is sent: %v", kind, b)
-		}
-		if b["parallel_tool_calls"] != false {
+		if b := f.bodies[0]; b["parallel_tool_calls"] != false {
 			t.Errorf("%s: parallel false is parallel_tool_calls false: %v", kind, b["parallel_tool_calls"])
 		}
 	}

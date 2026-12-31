@@ -38,8 +38,14 @@ func (t *openaiTarget) Preflight(ctx context.Context) (map[string]any, error) {
 
 func (t *openaiTarget) Do(ctx context.Context, req Request) (*Response, error) {
 	body := baseBody(t.model, req)
-	if req.Reasoning == ReasoningOff {
+	// What the customer writes, and nothing for a request that names no
+	// effort: the default for a forced tool choice is the daemon's to
+	// apply, and this target is how that is checked.
+	switch req.Reasoning {
+	case ReasoningOff:
 		body["reasoning_effort"] = "none"
+	case ReasoningLow:
+		body["reasoning_effort"] = "low"
 	}
 	if len(req.Tools) > 0 {
 		body["tools"] = wireTools(req.Tools)

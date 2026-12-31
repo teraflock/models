@@ -27,7 +27,9 @@ type Case struct {
 	Kind string `yaml:"kind"`
 	// Covers says, for people, what the case is there to show.
 	Covers string `yaml:"covers"`
-	// Reasoning is off (the default) or on.
+	// Reasoning is what the request says about reasoning effort: off
+	// ("none"; what a case gets when it does not say), default (the
+	// request names no effort) or low (the request asks for "low").
 	Reasoning string    `yaml:"reasoning"`
 	Stream    bool      `yaml:"stream"`
 	MaxTokens int       `yaml:"max_tokens"`
@@ -257,8 +259,8 @@ func (c *Case) check(toolsets map[string][]ToolDef, setParams map[string]map[str
 	if c.Reasoning == "" {
 		c.Reasoning = ReasoningOff
 	}
-	if c.Reasoning != ReasoningOff && c.Reasoning != ReasoningOn {
-		bad("reasoning %q is not off or on", c.Reasoning)
+	if c.Reasoning != ReasoningOff && c.Reasoning != ReasoningDefault && c.Reasoning != ReasoningLow {
+		bad("reasoning %q is not off, default or low", c.Reasoning)
 	}
 	if c.MaxTokens <= 0 {
 		bad("max_tokens is required: an answer with no cap can run for minutes")

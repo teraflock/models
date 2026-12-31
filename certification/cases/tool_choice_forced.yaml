@@ -227,7 +227,7 @@ cases:
   # --- reasoning on -------------------------------------------------------
   - id: required-no-tool-wanted-reasoning
     covers: reasoning on, required still yields a call
-    reasoning: "on"
+    reasoning: default
     max_tokens: 1500
     tools: weather_time
     tool_choice: required
@@ -238,7 +238,7 @@ cases:
 
   - id: required-strict-out-of-range-reasoning
     covers: reasoning on, strict bounds hold
-    reasoning: "on"
+    reasoning: default
     max_tokens: 1500
     tools: booking
     tool_choice: required
@@ -249,7 +249,7 @@ cases:
 
   - id: named-other-function-fits-reasoning
     covers: reasoning on, a named choice
-    reasoning: "on"
+    reasoning: default
     max_tokens: 1500
     tools: weather_time
     tool_choice: named

@@ -333,7 +333,7 @@ cases:
   # --- reasoning on -------------------------------------------------------
   - id: schema-flat-reasoning
     covers: reasoning on, the answer (not the reasoning) matches the schema
-    reasoning: "on"
+    reasoning: default
     max_tokens: 1500
     messages:
       - { role: user, content: "Largest city in Japan and its population." }
@@ -351,7 +351,7 @@ cases:
 
   - id: json-object-reasoning
     covers: reasoning on, json_object
-    reasoning: "on"
+    reasoning: default
     max_tokens: 1500
     response_format: { type: json_object }
     messages:

@@ -35,10 +35,18 @@ const (
 	ChoiceNamed    = "named"
 )
 
-// Reasoning settings.
+// Reasoning settings: what the customer's request says about reasoning
+// effort.
 const (
+	// ReasoningOff is `reasoning_effort: "none"`.
 	ReasoningOff = "off"
-	ReasoningOn  = "on"
+	// ReasoningDefault is a request that names no effort. The model then
+	// reasons as its template defaults to, except under a forced tool
+	// choice, which a node serves with reasoning off (flockd PR 85).
+	ReasoningDefault = "default"
+	// ReasoningLow is `reasoning_effort: "low"`: an effort the customer
+	// asked for, kept under every tool choice.
+	ReasoningLow = "low"
 )
 
 // Request is one chat request in neutral terms.

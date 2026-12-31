@@ -333,7 +333,7 @@ cases:
   # --- reasoning on -------------------------------------------------------
   - id: auto-call-needed-reasoning
     covers: reasoning on, a call when one is needed
-    reasoning: "on"
+    reasoning: default
     max_tokens: 1500
     tools: weather_time
     messages:
@@ -345,7 +345,7 @@ cases:
 
   - id: auto-no-call-reasoning
     covers: reasoning on, no call when none is needed
-    reasoning: "on"
+    reasoning: default
     max_tokens: 1500
     tools: weather_time
     messages:
@@ -357,7 +357,7 @@ cases:
 
   - id: auto-parallel-false-reasoning
     covers: reasoning on, parallel_tool_calls false
-    reasoning: "on"
+    reasoning: default
     max_tokens: 1500
     tools: weather_time
     parallel: false
@@ -369,7 +369,7 @@ cases:
 
   - id: auto-stream-call-reasoning
     covers: reasoning on, a streamed call (reasoning deltas, then the call)
-    reasoning: "on"
+    reasoning: default
     stream: true
     max_tokens: 1500
     tools: weather_time
@@ -381,7 +381,7 @@ cases:
 
   - id: none-reasoning
     covers: reasoning on, tool_choice none gives clean text
-    reasoning: "on"
+    reasoning: default
     max_tokens: 1500
     tools: weather_time
     tool_choice: none

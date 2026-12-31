@@ -157,17 +157,39 @@ func (t *llamaTarget) tokenize(ctx context.Context, marker string) ([]int, error
 	return tok.Tokens, nil
 }
 
+// reasoningKwargs is the chat-template arguments a node sends for the
+// request's reasoning effort (flockd's effectiveReasoningEffort and
+// templateKwargs, for the families in families.yaml):
+//
+//   - an effort of "none", and a forced tool choice (required, or a named
+//     function) that names no effort: reasoning off. The answer to a
+//     forced choice is a call whose shape is already fixed, and a model
+//     that reasons at length can use up the token cap before the call
+//     begins (decided 2026-12-31, flockd PR 85).
+//   - "low": the level, as the request gave it.
+//   - no effort, under any other choice: nothing; the template's default.
+//
+// Off is the Qwen switch alone. flockd also sends a level beside it to
+// templates that list an off level or take only a level (gpt-oss); the
+// Qwen4 template refuses the switch with reasoning_effort "low"
+// ("Conflicting thinking settings", HTTP 500), so nothing goes with it
+// here. A family whose template has no enable_thinking switch needs its
+// own handling before it can be certified.
+func reasoningKwargs(req Request) map[string]any {
+	forced := req.Choice == ChoiceRequired || req.Choice == ChoiceNamed
+	switch {
+	case req.Reasoning == ReasoningOff, req.Reasoning == ReasoningDefault && forced:
+		return map[string]any{"enable_thinking": false}
+	case req.Reasoning == ReasoningLow:
+		return map[string]any{"reasoning_effort": "low"}
+	}
+	return nil
+}
+
 func (t *llamaTarget) Do(ctx context.Context, req Request) (*Response, error) {
 	body := baseBody("certify", req)
-	if req.Reasoning == ReasoningOff {
-		// The Qwen switch, alone. flockd's templateKwargs for effort
-		// "none" also sends reasoning_effort "low" (for templates that
-		// only take a level, gpt-oss); the Qwen4 template refuses the
-		// pair with "Conflicting thinking settings" (HTTP 500, seen on
-		// llamacpp-b13368-1, 2026-12-31), so it is not sent here. A
-		// family whose template has no enable_thinking switch needs its
-		// own entry before it can be certified with reasoning off.
-		body["chat_template_kwargs"] = map[string]any{"enable_thinking": false}
+	if kwargs := reasoningKwargs(req); kwargs != nil {
+		body["chat_template_kwargs"] = kwargs
 	}
 	switch req.Choice {
 	case ChoiceAuto:
