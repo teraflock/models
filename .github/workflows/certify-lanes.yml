@@ -1,0 +1,346 @@
+name: certify-lanes
+
+# Evidence for the CPU lanes: run the tool-calling and structured-output
+# certification suite (README, "Certification") on GitHub-hosted runners,
+# one job per lane a hosted runner can run, and keep each report as a
+# workflow artifact.
+#
+# EVIDENCE ONLY. This workflow commits nothing, opens no pull request and
+# sets no flag (certify.yml does that, on a self-hosted runner, for the
+# lanes certification/policy.yaml requires). A report from here says how
+# one model behaves on a lane nobody had run; adding the lane to
+# `required_lanes` and committing reports stays a reviewed change.
+#
+# Each job does what a node does, from public downloads only:
+#   - the runtime: the build's manifest from the downloads bucket
+#     (runtimes/<runtime build id>/manifest.json, what flockd reads), its
+#     signature checked against the key flockd pins, the lane's tarball
+#     picked by (os, arch, accel), its sha256 and signature checked, and
+#     the server binary checked against the manifest's binary_sha256;
+#   - the model: the files the catalog manifest pins, from their
+#     artifact_url, size and sha256 checked (certify hashes them again
+#     before it starts the server);
+#   - the run: `certify run -target llama-server`, which builds every
+#     request the way flockd does.
+#
+# Hosted runners have 4 cores, 16 GB of memory and no GPU, so this is for
+# the small models: the default is the 1.5B. A model whose files are over
+# MAX_MODEL_BYTES is refused before anything is downloaded.
+#
+# How long it takes: the first real run (2026-12-31, qwen2.5-1.5b-instruct
+# Q4_K_M on llamacpp-b13368-1, suite version 3, 85 cases with 20 repeats
+# of each sampled one) took 8.5 minutes a job on windows-latest and
+# ubuntu-24.04-arm and 16 minutes on ubuntu-latest, of which the suite
+# was 7.5, 8 and 15.5 minutes; the rest is the downloads. The job timeout
+# is far above that because a larger model on four cores is far slower.
+#
+# The `none` cases need the model's family in certification/families.yaml;
+# without an entry they fail by design and the rest still runs.
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Catalog model id.
+        required: false
+        default: qwen2.5-1.5b-instruct
+      quant:
+        description: Quant, as the catalog names it.
+        required: false
+        default: Q4_K_M
+      runtime_build:
+        description: >-
+          Runtime build id (llamacpp-b13368-1). Empty: the one in
+          certification/policy.yaml.
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lane:
+    name: ${{ matrix.os }}-${{ matrix.arch }}-${{ matrix.accel }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: linux, arch: amd64, accel: cpu-avx2, runner: ubuntu-latest }
+          - { os: linux, arch: arm64, accel: cpu, runner: ubuntu-24.04-arm }
+          - { os: windows, arch: amd64, accel: cpu-avx2, runner: windows-latest }
+    env:
+      # Inputs reach the shell as environment, never as script text.
+      INPUT_MODEL: ${{ inputs.model || 'qwen2.5-1.5b-instruct' }}
+      INPUT_QUANT: ${{ inputs.quant || 'Q4_K_M' }}
+      INPUT_RUNTIME_BUILD: ${{ inputs.runtime_build }}
+      LANE_OS: ${{ matrix.os }}
+      LANE_ARCH: ${{ matrix.arch }}
+      LANE_ACCEL: ${{ matrix.accel }}
+      LANE: ${{ matrix.os }}-${{ matrix.arch }}-${{ matrix.accel }}
+      # Where runtime builds are published (teraflock/runtimes, README
+      # "Releasing"); flockd's default manifest URL is the stable alias in
+      # the same bucket.
+      RUNTIMES_BASE: https://teraflock-downloads.s3.amazonaws.com/runtimes
+      # 6 GiB: what fits a 16 GB runner with the suite's 32k context.
+      MAX_MODEL_BYTES: "6442450944"
+      # One request may take this long. The suite's default is 5 minutes,
+      # set on a GPU; a 4000-token answer on four cores can pass it, and a
+      # request cut off by the harness is not a finding about the model.
+      REQUEST_TIMEOUT: 15m
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+          cache-dependency-path: |
+            tools/validate/go.sum
+            tools/certify/go.sum
+
+      - name: build certify, read the inputs
+        run: |
+          set -euo pipefail
+          [[ "$INPUT_MODEL" =~ ^[a-z0-9][a-z0-9.-]*$ ]] || { echo "::error::model is not a catalog model id"; exit 1; }
+          [[ "$INPUT_QUANT" =~ ^[A-Za-z0-9_]+$ ]] || { echo "::error::quant is not a quant name"; exit 1; }
+
+          exe=""
+          [[ "$LANE_OS" == windows ]] && exe=".exe"
+          mkdir -p .lane
+          (cd tools/certify && go build -o "../../.lane/certify$exe" .)
+          .lane/certify lint -root .
+
+          build="$INPUT_RUNTIME_BUILD"
+          if [[ -z "$build" ]]; then
+            build="$(.lane/certify policy -root . | tr -d '\r' | sed -n 's/^runtime_build=//p')"
+          fi
+          [[ "$build" =~ ^llamacpp-b[0-9]+-[0-9]+$ ]] || { echo "::error::runtime build '$build' is not a llama.cpp build id"; exit 1; }
+
+          # The flat catalog is the catalog as flockd reads it: one record
+          # per quant, id <model>-<quant lowercased>, which is also the
+          # directory flockd keeps the files in.
+          (cd tools/validate && go run . -root ../.. -emit-flat ../../.lane/catalog.json)
+          slot="$INPUT_MODEL-$(echo "$INPUT_QUANT" | tr '[:upper:]' '[:lower:]')"
+          jq -e --arg id "$slot" '.models[] | select(.id == $id)' .lane/catalog.json > .lane/quant.json \
+            || { echo "::error::$INPUT_MODEL $INPUT_QUANT is not a quant in the catalog"; exit 1; }
+
+          {
+            echo "CERTIFY_EXE=.lane/certify$exe"
+            echo "SERVER_EXE=llama-server$exe"
+            echo "RUNTIME_BUILD=$build"
+            echo "MODEL_SLOT=$slot"
+          } >> "$GITHUB_ENV"
+
+          {
+            echo "## $INPUT_MODEL $INPUT_QUANT on $LANE, $build"
+            echo
+            echo "Runner: \`$RUNNER_OS\` \`$RUNNER_ARCH\`, $(getconf _NPROCESSORS_ONLN 2>/dev/null || echo "$NUMBER_OF_PROCESSORS") processors"
+            if [[ -r /proc/cpuinfo ]]; then
+              echo
+              echo "CPU: $(sed -n 's/^model name[^:]*: //p' /proc/cpuinfo | head -n 1) $(grep -q -w avx2 /proc/cpuinfo && echo '(avx2)' || true)"
+            elif [[ -n "${PROCESSOR_IDENTIFIER:-}" ]]; then
+              echo
+              echo "CPU: $PROCESSOR_IDENTIFIER"
+            fi
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: fetch and verify the runtime build
+        working-directory: .lane
+        run: |
+          set -euo pipefail
+          # The public half of the key runtime builds are signed with, as
+          # flockd pins it (flockd internal/runtime/llamacpp/trust.go,
+          # embeddedRuntimeSigningKeyPEM). Written here, never fetched: a
+          # key served beside the artifacts proves nothing.
+          cat > runtime-signing.pub <<'PEM'
+          -----BEGIN PUBLIC KEY-----
+          MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEW24PNaVshWhqlboDdqx0SjJJF5QG
+          vl4fl1HGx8Aw+Zu6FsrrXVYveDsizVLBYJrujeIxnnblvIn6c04vx4iJVg==
+          -----END PUBLIC KEY-----
+          PEM
+
+          fetch() { curl -fsSL --retry 5 --retry-all-errors --max-time 1800 -o "$2" "$1"; }
+          sha() { sha256sum "$1" | cut -d' ' -f1; }
+          # cosign sign-blob --key: an ECDSA P-256 signature over the
+          # blob's sha256, published as {"base64Signature": ...} or as a
+          # bare base64 line. flockd accepts both; so does this.
+          verify() {
+            local blob="$1" sig="$2"
+            if [[ "$(head -c 1 "$sig")" == "{" ]]; then
+              jq -er '.base64Signature' "$sig" | tr -d '\r\n' | openssl base64 -d -A > "$sig.der"
+            else
+              tr -d '\r\n' < "$sig" | openssl base64 -d -A > "$sig.der"
+            fi
+            openssl dgst -sha256 -verify runtime-signing.pub -signature "$sig.der" "$blob" > /dev/null \
+              || { echo "::error::the signature of $blob does not verify against the pinned runtime signing key"; exit 1; }
+          }
+
+          fetch "$RUNTIMES_BASE/$RUNTIME_BUILD/manifest.json" manifest.json
+          fetch "$RUNTIMES_BASE/$RUNTIME_BUILD/manifest.json.sig" manifest.json.sig
+          verify manifest.json manifest.json.sig
+          [[ "$(jq -r '.runtime_build_id' manifest.json)" == "$RUNTIME_BUILD" ]] \
+            || { echo "::error::the manifest is not for $RUNTIME_BUILD"; exit 1; }
+
+          jq -e --arg os "$LANE_OS" --arg arch "$LANE_ARCH" --arg accel "$LANE_ACCEL" \
+            '.artifacts[] | select(.os == $os and .arch == $arch and .accel == $accel)' manifest.json > artifact.json \
+            || { echo "::error::$RUNTIME_BUILD publishes no $LANE build"; exit 1; }
+          url="$(jq -r '.url' artifact.json)"
+          want="$(jq -r '.sha256' artifact.json)"
+          want_bin="$(jq -r '.binary_sha256 // ""' artifact.json)"
+          sig_url="$(jq -r '.cosign_signature_url // ""' artifact.json)"
+          [[ "$url" == "$RUNTIMES_BASE/$RUNTIME_BUILD/"* ]] || { echo "::error::the artifact URL is outside the build's prefix: $url"; exit 1; }
+          [[ -n "$sig_url" ]] || { echo "::error::the manifest names no signature for the $LANE tarball"; exit 1; }
+
+          fetch "$url" runtime.tar.gz
+          got="$(sha runtime.tar.gz)"
+          [[ "$got" == "$want" ]] || { echo "::error::runtime tarball sha256 is $got, the manifest says $want"; exit 1; }
+          fetch "$sig_url" runtime.tar.gz.sig
+          verify runtime.tar.gz runtime.tar.gz.sig
+
+          # Flat, as flockd unpacks it: the binary and BUILDINFO, by name.
+          mkdir -p runtime
+          tar -xzf runtime.tar.gz -C runtime --strip-components=1
+          [[ -f "runtime/$SERVER_EXE" ]] || { echo "::error::the tarball has no $SERVER_EXE"; exit 1; }
+          got_bin="$(sha "runtime/$SERVER_EXE")"
+          if [[ -n "$want_bin" && "$got_bin" != "$want_bin" ]]; then
+            echo "::error::$SERVER_EXE sha256 is $got_bin, the manifest says $want_bin"; exit 1
+          fi
+          chmod +x "runtime/$SERVER_EXE"
+          cat runtime/BUILDINFO || true
+          "runtime/$SERVER_EXE" --version || true
+
+          {
+            echo "Runtime: \`$(jq -r '.filename' artifact.json)\`, tarball sha256 \`$got\`, binary sha256 \`$got_bin\`; manifest and tarball signatures verified against the pinned key."
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: fetch and verify the model
+        working-directory: .lane
+        run: |
+          set -euo pipefail
+          # Every file of the quant: the artifact (or its parts), and the
+          # projector when it has one. url, sha256, size per line.
+          jq -r '
+            ( if (.parts // []) | length > 0 then .parts[]
+              else {url: .artifact_url, sha256: .sha256, size_bytes: .size_bytes} end ),
+            ( .mmproj // empty )
+            | [.url, .sha256, (.size_bytes | tostring)] | @tsv' quant.json | tr -d '\r' > files.tsv
+          [[ -s files.tsv ]] || { echo "::error::the catalog lists no file for $MODEL_SLOT"; exit 1; }
+
+          total=0
+          while IFS=$'\t' read -r url want size; do
+            [[ "$want" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::$MODEL_SLOT is not pinned (sha256 '$want'): a report is keyed by the artifact's hash"; exit 1; }
+            [[ "$url" == https://* ]] || { echo "::error::artifact URL is not https: $url"; exit 1; }
+            total=$((total + size))
+          done < files.tsv
+          if (( total > MAX_MODEL_BYTES )); then
+            echo "::error::$MODEL_SLOT is $total bytes; a hosted runner is given models up to $MAX_MODEL_BYTES"; exit 1
+          fi
+
+          dir="models/$MODEL_SLOT"
+          mkdir -p "$dir"
+          while IFS=$'\t' read -r url want size; do
+            name="${url##*/}"
+            echo "fetching $name ($size bytes)"
+            curl -fsSL --retry 5 --retry-all-errors --max-time 3600 -o "$dir/$name" "$url"
+            got_size="$(wc -c < "$dir/$name" | tr -d '[:space:]')"
+            [[ "$got_size" == "$size" ]] || { echo "::error::$name is $got_size bytes, the catalog says $size"; exit 1; }
+            got="$(sha256sum "$dir/$name" | cut -d' ' -f1)"
+            [[ "$got" == "$want" ]] || { echo "::error::$name sha256 is $got, the catalog pins $want"; exit 1; }
+            echo "Model file: \`$name\`, $size bytes, sha256 \`$got\` (as the catalog pins it)." >> "$GITHUB_STEP_SUMMARY"
+          done < files.tsv
+          echo >> "$GITHUB_STEP_SUMMARY"
+
+      - name: run the suite
+        run: |
+          set -euo pipefail
+          quant_dir="$(echo "$INPUT_QUANT" | tr '[:upper:]' '[:lower:]')"
+          report=".lane/report/$INPUT_MODEL/$quant_dir/$RUNTIME_BUILD-$LANE.json"
+          mkdir -p "$(dirname "$report")" .lane/log
+          echo "REPORT=$report" >> "$GITHUB_ENV"
+          # A model that fails cases still writes a report and exits 0. A
+          # non-zero exit means the run itself broke: no report, the job
+          # fails. The whole log (certify's progress and llama-server's
+          # output, which is a line or more per request) goes to a file
+          # in the artifact; the job log shows certify's own lines.
+          started=$(date +%s)
+          set +e
+          "$CERTIFY_EXE" run -root . -target llama-server \
+            -llama-server ".lane/runtime/$SERVER_EXE" -models-dir .lane/models \
+            -model "$INPUT_MODEL" -quant "$INPUT_QUANT" \
+            -runtime-build "$RUNTIME_BUILD" -lane "$LANE" \
+            -timeout "$REQUEST_TIMEOUT" -out "$report" \
+            2>&1 > .lane/log/out.txt | tee .lane/log/run.log \
+            | grep -a --line-buffered -E '^(certify:|ok  |FAIL|       seed )'
+          rc=${PIPESTATUS[0]}
+          set -e
+          echo "SUITE_SECONDS=$(( $(date +%s) - started ))" >> "$GITHUB_ENV"
+          cat .lane/log/out.txt
+          if (( rc != 0 )); then
+            echo "::group::last 200 lines of the log"
+            tail -n 200 .lane/log/run.log
+            echo "::endgroup::"
+            {
+              echo "**The run broke (exit $rc): no report.** Last lines of the log:"
+              echo
+              echo '~~~~'
+              tail -n 15 .lane/log/run.log | tr -d '\r' | cut -c 1-400
+              echo '~~~~'
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::certify run exited $rc; see the summary and the log artifact"
+            exit "$rc"
+          fi
+
+      - name: summarise the report
+        run: |
+          set -euo pipefail
+          {
+            echo "Suite version $(jq -r '.suite_version' "$REPORT"), target \`$(jq -r '.target' "$REPORT")\`, $(( SUITE_SECONDS / 60 )) min $(( SUITE_SECONDS % 60 )) s for the suite."
+            echo
+            echo "Preflight: \`$(jq -c '.preflight' "$REPORT")\`"
+            echo
+            echo "| group | cases passed | group |"
+            echo "|---|---|---|"
+            jq -r '
+              .cases | group_by(.group)[]
+              | "| \(.[0].group) | \(map(select(.passed)) | length) / \(length) | \(if all(.passed) then "pass" else "FAIL" end) |"' "$REPORT"
+            echo
+            failed="$(jq '[.cases[] | select(.passed | not)] | length' "$REPORT")"
+            if [[ "$failed" == 0 ]]; then
+              echo "Every case passed."
+            else
+              echo "### Failing cases ($failed)"
+              echo
+              # Reasons quote the model, so they go in a literal block.
+              echo '~~~~'
+              jq -r '
+                .cases[] | select(.passed | not)
+                | "\(.group) / \(.id) (\(.kind)): \(.passes) of \(.runs) runs passed",
+                  ( (.failures // [])[0:3][]
+                    | "  seed \(.seed):",
+                      ( .reasons[] | gsub("[\r\n]+"; " ") | "    - " + (if length > 400 then .[0:400] + "…" else . end) ) ),
+                  ( if ((.failures // []) | length) > 3 then "  (\((.failures | length) - 3) more failing runs in the report)" else empty end ),
+                  ""' "$REPORT" | sed 's/~~~~/~ ~ ~ ~/g'
+              echo '~~~~'
+            fi
+            echo
+            echo "The report is the workflow artifact \`certify-report-$LANE\`. Nothing was committed and no flag was set."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: certify-report-${{ matrix.os }}-${{ matrix.arch }}-${{ matrix.accel }}
+          path: |
+            .lane/report
+            .lane/log
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 90
