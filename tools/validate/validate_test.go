@@ -338,12 +338,24 @@ func TestRunFlagsMoEManifestWithoutActiveParams(t *testing.T) {
 		t.Fatal(err)
 	}
 	var kept []string
-	dropped := false
+	dropped, inCapabilities := false, false
 	for _, line := range strings.Split(string(src), "\n") {
 		if strings.HasPrefix(line, "active_params_b:") || strings.HasPrefix(line, "architecture:") {
 			dropped = true
 			continue
 		}
+		// The scratch repo has no certification directory, and this test
+		// is not about flags: whether the real model happens to be
+		// certified must not decide its outcome. Drop any capabilities
+		// block (the key line and the deeper lines under it).
+		if strings.HasPrefix(line, "    capabilities:") {
+			inCapabilities = true
+			continue
+		}
+		if inCapabilities && strings.HasPrefix(line, "      ") {
+			continue
+		}
+		inCapabilities = false
 		kept = append(kept, line)
 	}
 	if !dropped {
