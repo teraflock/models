@@ -174,8 +174,14 @@ func TestWhatAReportDoesNotCertify(t *testing.T) {
 				t.Errorf("reason %q does not mention %q", v.Why[tc.group], tc.why)
 			}
 			for _, g := range Groups {
-				if g != tc.group && v.Flags[g] != tc.others {
-					t.Errorf("%s: certified=%v, want %v (%s)", g, v.Flags[g], tc.others, v.Why[g])
+				want := tc.others
+				// The forced flag needs the tools flag: when tools fails,
+				// forced is cleared with it.
+				if g == GroupToolChoiceForced && tc.group == GroupTools {
+					want = false
+				}
+				if g != tc.group && v.Flags[g] != want {
+					t.Errorf("%s: certified=%v, want %v (%s)", g, v.Flags[g], want, v.Why[g])
 				}
 			}
 		})

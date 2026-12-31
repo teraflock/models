@@ -23,10 +23,6 @@ payout_share: 0.45 # share of the charge paid to the node
 source_repo: https://huggingface.co/unsloth/Qwen3-8B-GGUF
 quants:
   - quant: Q4_K_M
-    capabilities: # set by `certify apply` from certification/reports, never by hand
-      tools: false
-      tool_choice_forced: true
-      structured_output: false
     artifact_url: https://huggingface.co/unsloth/Qwen3-8B-GGUF/resolve/a6adef130ffb23ddaf1a62fec9dced968c9bc482/Qwen3-8B-Q4_K_M.gguf
     sha256: 120307ba529eb2439d6c430d94104dabd578497bc7bfe7e322b5d9933b449bd4
     size_bytes: 5027784512

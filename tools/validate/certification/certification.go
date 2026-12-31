@@ -452,6 +452,14 @@ func (s *Store) Verdict(model, quant, sha string) Verdict {
 			v.Why[g] = why
 		}
 	}
+	// A forced choice is a kind of tool calling: the control plane refuses
+	// a catalog with tool_choice_forced and no tools (registry
+	// catalogfile.go), and a customer cannot send a forced choice to a
+	// model that takes no tools. So the forced group alone earns nothing.
+	if v.Flags[GroupToolChoiceForced] && !v.Flags[GroupTools] {
+		v.Flags[GroupToolChoiceForced] = false
+		v.Why[GroupToolChoiceForced] = "the forced-choice cases pass, but tool_choice_forced needs tools: " + v.Why[GroupTools]
+	}
 	return v
 }
 
