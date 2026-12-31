@@ -60,8 +60,12 @@ func Run(ctx context.Context, cfg RunConfig) (*certification.Report, error) {
 	}
 
 	markup := append([]string{}, genericMarkup...)
-	if fam, ok := cfg.Suite.Families[cfg.Family]; ok && fam.CallOpenToken != "" && !contains(markup, fam.CallOpenToken) {
-		markup = append(markup, fam.CallOpenToken)
+	if fam, ok := cfg.Suite.Families[cfg.Family]; ok {
+		for _, m := range []string{fam.CallOpenToken, fam.CallCloseToken} {
+			if m != "" && !contains(markup, m) {
+				markup = append(markup, m)
+			}
+		}
 	}
 
 	rep := &certification.Report{

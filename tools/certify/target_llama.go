@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -17,8 +18,11 @@ import (
 // so this target builds each request the way the daemon does:
 //
 //	auto      llama-server's own `tools` (and its parallel_tool_calls)
-//	none      `tools` stay in the prompt and the template family's
-//	          call-opening token is forbidden with logit_bias
+//	none      no `tools`: the definitions are system text that says they
+//	          cannot be called in this reply; the family's call-opening
+//	          and call-closing tokens are forbidden with logit_bias; and
+//	          a marker the model still spells out is taken out of the
+//	          text (flockd PR 84)
 //	required  no `tools`: the functions are described in a system message
 //	named     and the answer is schema-constrained output of the form
 //	          {"tool_calls":[{"name","arguments"}]}, turned back into calls
@@ -37,10 +41,19 @@ type llamaTarget struct {
 	callOpenToken string
 	callOpenID    int
 	callOpenErr   string
+	// callCloseToken is the family's call-closing token ("" = the family
+	// has none); callCloseID is its id, or -1 when it is not one token,
+	// in which case it is not forbidden but still taken out of the text.
+	callCloseToken string
+	callCloseID    int
+	// rendersToolCalls is what /props says of the template: whether the
+	// earlier calls of a conversation can go to it without `tools`.
+	rendersToolCalls bool
 }
 
 func newLlamaTarget(base, family string, fam Family, timeout time.Duration) *llamaTarget {
-	return &llamaTarget{c: newClient(base, timeout, nil), family: family, callOpenToken: fam.CallOpenToken, callOpenID: -1}
+	return &llamaTarget{c: newClient(base, timeout, nil), family: family, callOpenToken: fam.CallOpenToken, callOpenID: -1,
+		callCloseToken: fam.CallCloseToken, callCloseID: -1, rendersToolCalls: true}
 }
 
 // expectModelFile makes Preflight refuse a server whose /props names a
@@ -71,8 +84,15 @@ func (t *llamaTarget) Preflight(ctx context.Context) (map[string]any, error) {
 		var props struct {
 			BuildInfo string `json:"build_info"`
 			ModelPath string `json:"model_path"`
+			Caps      *struct {
+				ToolCalls bool `json:"supports_tool_calls"`
+			} `json:"chat_template_caps"`
 		}
 		if json.Unmarshal(body, &props) == nil {
+			// flockd's toolSupport.rendersToolCalls: the template's own
+			// word, and "no" when it does not say.
+			t.rendersToolCalls = props.Caps != nil && props.Caps.ToolCalls
+			info["template_renders_tool_calls"] = t.rendersToolCalls
 			if props.BuildInfo != "" {
 				info["llama_server_build_info"] = props.BuildInfo
 			}
@@ -93,7 +113,38 @@ func (t *llamaTarget) Preflight(ctx context.Context) (map[string]any, error) {
 		info["call_open_token_error"] = t.callOpenErr
 		return info, nil
 	}
-	status, raw, _, err := t.c.post(ctx, "/tokenize", map[string]any{"content": t.callOpenToken, "parse_special": true}, false)
+	tokens, err := t.tokenize(ctx, t.callOpenToken)
+	if err != nil {
+		return nil, err
+	}
+	info["call_open_token"] = t.callOpenToken
+	if len(tokens) != 1 {
+		t.callOpenErr = fmt.Sprintf("%q is %d tokens in this model, not one: families.yaml is wrong for family %q", t.callOpenToken, len(tokens), t.family)
+		info["call_open_token_error"] = t.callOpenErr
+		return info, nil
+	}
+	t.callOpenID = tokens[0]
+	info["call_open_token_id"] = t.callOpenID
+
+	// The closer is the cheap half of the guard: forbidden when it is one
+	// token, and otherwise only taken out of the text, as in flockd.
+	if t.callCloseToken != "" {
+		tokens, err := t.tokenize(ctx, t.callCloseToken)
+		if err != nil {
+			return nil, err
+		}
+		info["call_close_token"] = t.callCloseToken
+		if len(tokens) == 1 {
+			t.callCloseID = tokens[0]
+			info["call_close_token_id"] = t.callCloseID
+		}
+	}
+	return info, nil
+}
+
+// tokenize asks the model for the token ids of a marker.
+func (t *llamaTarget) tokenize(ctx context.Context, marker string) ([]int, error) {
+	status, raw, _, err := t.c.post(ctx, "/tokenize", map[string]any{"content": marker, "parse_special": true}, false)
 	if err != nil {
 		return nil, err
 	}
@@ -103,15 +154,7 @@ func (t *llamaTarget) Preflight(ctx context.Context) (map[string]any, error) {
 	if status != 200 || json.Unmarshal(raw, &tok) != nil {
 		return nil, fmt.Errorf("POST /tokenize: HTTP %d: %s", status, excerpt(string(raw)))
 	}
-	info["call_open_token"] = t.callOpenToken
-	if len(tok.Tokens) != 1 {
-		t.callOpenErr = fmt.Sprintf("%q is %d tokens in this model, not one: families.yaml is wrong for family %q", t.callOpenToken, len(tok.Tokens), t.family)
-		info["call_open_token_error"] = t.callOpenErr
-		return info, nil
-	}
-	t.callOpenID = tok.Tokens[0]
-	info["call_open_token_id"] = t.callOpenID
-	return info, nil
+	return tok.Tokens, nil
 }
 
 func (t *llamaTarget) Do(ctx context.Context, req Request) (*Response, error) {
@@ -133,12 +176,7 @@ func (t *llamaTarget) Do(ctx context.Context, req Request) (*Response, error) {
 			body["parallel_tool_calls"] = false
 		}
 	case ChoiceNone:
-		if t.callOpenID < 0 {
-			return &Response{Status: 0, ErrorBody: t.callOpenErr}, nil
-		}
-		body["tools"] = wireTools(req.Tools)
-		body["tool_choice"] = "none"
-		body["logit_bias"] = []any{[]any{t.callOpenID, false}}
+		return t.none(ctx, body, req)
 	case ChoiceRequired, ChoiceNamed:
 		return t.forced(ctx, body, req)
 	}
@@ -146,6 +184,125 @@ func (t *llamaTarget) Do(ctx context.Context, req Request) (*Response, error) {
 		body["response_format"] = req.ResponseFormat.wire()
 	}
 	return t.c.chat(ctx, body, req.Stream)
+}
+
+// noneInstruction opens the system text of tool_choice none; the
+// definitions follow as JSON. flockd's noneInstructions, word for word.
+const noneInstruction = "Functions that exist in this conversation (you cannot call them in this reply; answer in plain text):\n"
+
+// noParameters is what flockd writes for a function that takes none.
+const noParameters = `{"type":"object","properties":{},"additionalProperties":false}`
+
+// NoneInstructions is the system text a node sends under tool_choice
+// none: the request's functions as context the model cannot act on. Each
+// is {name, description, parameters} in that order, description left out
+// when empty, written without HTML escaping.
+func NoneInstructions(defs []ToolDef) (string, error) {
+	type function struct {
+		Name        string          `json:"name"`
+		Description string          `json:"description,omitempty"`
+		Parameters  json.RawMessage `json:"parameters"`
+	}
+	fns := make([]function, len(defs))
+	for i, d := range defs {
+		params := json.RawMessage(noParameters)
+		if d.Parameters != nil {
+			raw, err := marshalPlain(d.Parameters)
+			if err != nil {
+				return "", err
+			}
+			params = raw
+		}
+		fns[i] = function{Name: d.Name, Description: d.Description, Parameters: params}
+	}
+	raw, err := marshalPlain(fns)
+	if err != nil {
+		return "", err
+	}
+	return noneInstruction + string(raw), nil
+}
+
+// marshalPlain is json.Marshal without HTML escaping: the text goes into
+// a prompt, where "\u003c" for "<" is only noise.
+func marshalPlain(v any) ([]byte, error) {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(v); err != nil {
+		return nil, err
+	}
+	return bytes.TrimRight(buf.Bytes(), "\n"), nil
+}
+
+// withSystem adds text as system instructions: appended to the
+// conversation's own system message when it opens with one (a template
+// takes one system message, first), else as a new first message.
+func withSystem(msgs []Message, text string) []Message {
+	out := make([]Message, 0, len(msgs)+1)
+	if len(msgs) > 0 && msgs[0].Role == "system" {
+		first := msgs[0]
+		first.Content = strings.TrimRight(first.Content, "\n") + "\n\n" + text
+		return append(append(out, first), msgs[1:]...)
+	}
+	return append(append(out, Message{Role: "system", Content: text}), msgs...)
+}
+
+// StripMarkers takes every occurrence of the markers out of a text, again
+// while taking one out joins the text around it into another. It is what
+// flockd's markupFilter leaves of a whole answer: a model whose marker
+// token is forbidden can still spell the marker with ordinary tokens, and
+// the customer never sees it.
+func StripMarkers(text string, markers ...string) string {
+	for again := true; again; {
+		again = false
+		for _, m := range markers {
+			if m != "" && strings.Contains(text, m) {
+				text, again = strings.ReplaceAll(text, m, ""), true
+			}
+		}
+	}
+	return text
+}
+
+// none serves tool_choice none as flockd does.
+func (t *llamaTarget) none(ctx context.Context, body map[string]any, req Request) (*Response, error) {
+	if t.callOpenID < 0 {
+		// flockd answers a model with no known opener too (definitions
+		// left out, earlier calls as prose), but nothing then stops a
+		// call being written, and such a family cannot be certified.
+		return &Response{Status: 0, ErrorBody: t.callOpenErr}, nil
+	}
+	if !t.rendersToolCalls {
+		for _, m := range req.Messages {
+			if len(m.ToolCalls) > 0 || m.Role == "tool" {
+				// flockd rewrites such a conversation as prose
+				// (flattenToolMessages). That rewrite is not mirrored
+				// here, so the case fails rather than test another
+				// request than the daemon's.
+				return &Response{Status: 0, ErrorBody: "the template does not render tool calls without `tools` (/props chat_template_caps); flockd's prose rewrite of earlier calls is not mirrored by this target"}, nil
+			}
+		}
+	}
+	text, err := NoneInstructions(req.Tools)
+	if err != nil {
+		return nil, err
+	}
+	// No `tools` and no `tool_choice`: with them the template tells the
+	// model how to write a call, and a model that sets out to call with
+	// the opener forbidden writes one some other way or writes nothing.
+	body["messages"] = withSystem(req.Messages, text)
+	bias := []any{[]any{t.callOpenID, false}}
+	if t.callCloseID >= 0 {
+		bias = append(bias, []any{t.callCloseID, false})
+	}
+	body["logit_bias"] = bias
+
+	resp, err := t.c.chat(ctx, body, req.Stream)
+	if err != nil || resp.Status != 200 {
+		return resp, err
+	}
+	resp.Content = StripMarkers(resp.Content, t.callOpenToken, t.callCloseToken)
+	return resp, nil
 }
 
 // forcedInstruction is the system text that describes the functions under
@@ -184,9 +341,8 @@ func ForcedSchema(defs []ToolDef, single bool) map[string]any {
 	}
 }
 
-// forcedMessages puts the function descriptions in the system message:
-// the conversation's own, when it opens with one (a template takes one
-// system message), else a new first message.
+// forcedMessages puts the function descriptions in the system message
+// (withSystem).
 func forcedMessages(msgs []Message, defs []ToolDef) ([]Message, error) {
 	described := make([]map[string]any, len(defs))
 	for i, d := range defs {
@@ -196,14 +352,7 @@ func forcedMessages(msgs []Message, defs []ToolDef) ([]Message, error) {
 	if err != nil {
 		return nil, err
 	}
-	text := forcedInstruction + string(raw)
-	out := make([]Message, 0, len(msgs)+1)
-	if len(msgs) > 0 && msgs[0].Role == "system" {
-		first := msgs[0]
-		first.Content = first.Content + "\n\n" + text
-		return append(append(out, first), msgs[1:]...), nil
-	}
-	return append(append(out, Message{Role: "system", Content: text}), msgs...), nil
+	return withSystem(msgs, forcedInstruction+string(raw)), nil
 }
 
 func (t *llamaTarget) forced(ctx context.Context, body map[string]any, req Request) (*Response, error) {

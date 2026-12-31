@@ -359,10 +359,12 @@ expected outputs, because every check is on shape.
 - A flag's **group** passes when every one of its cases does.
 
 Checks that follow from the request are applied to every answer, whatever
-the case says: no call under `none`, at least one under `required`,
+the case says: no call under `none` and an answer in words (not empty,
+not bare brackets, no stand-in for the call), at least one under `required`,
 exactly one to the named function, at most one with parallel off, calls
 only to defined functions with unique ids and arguments that match their
-schema, no tool or reasoning markup in the text, JSON that matches the
+schema, no tool markup of any template family and no reasoning markup
+in the text, JSON that matches the
 response schema, and a well-formed stream (`tools/certify/check.go`,
 `sse.go`).
 
@@ -378,8 +380,12 @@ customer gets:
 
 - `-target llama-server` talks straight to a llama-server and builds each
   request **the way flockd does** (`tools/certify/target_llama.go`):
-  llama-server's own `tools` for `auto`; for `none`, the definitions stay
-  in the prompt and the family's call-opening token is forbidden; for
+  llama-server's own `tools` for `auto`; for `none`, no `tools`: the
+  definitions are system text saying they cannot be called in this reply,
+  earlier calls in the conversation go to the template as they are, the
+  family's call-opening and call-closing tokens (`families.yaml`) are
+  forbidden, and a marker the model still spells out is taken out of the
+  text, since the customer never sees it; for
   `required` and a named function, no `tools` at all but schema-constrained
   output that is turned back into calls. The runtime alone keeps none of
   those three promises. This target mirrors the daemon; if flockd's
@@ -426,8 +432,12 @@ names another file, and the rest is on whoever starts the run.
 
 A new model or quant enters the catalog with no flags and gains them by a
 run. A model whose template family is not in `families.yaml` cannot pass
-the `none` cases: add its call-opening token there (the run checks it is
-exactly one token in the model's vocabulary).
+the `none` cases: add its call-opening token there, and its closing
+token if it has one (the run checks the opener is exactly one token in
+the model's vocabulary; a closer that is not is stripped, not forbidden).
+The `llama-server` target does not mirror flockd's rewrite of earlier
+calls as prose for a template that cannot render them without `tools`:
+on such a model the `none` case with history fails and says so.
 
 ### How a flag matches a report
 

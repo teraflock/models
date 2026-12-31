@@ -10,11 +10,26 @@ import (
 )
 
 // genericMarkup is tool-call and reasoning markup that must never reach a
-// customer as text, whatever the template family. The family's own
-// call-opening token is added per run.
+// customer as text, whatever the template family: every family's own
+// markers, and what a model stopped from writing its own has been seen to
+// invent instead (another family's markup). The run adds the model's
+// family markers from families.yaml.
 var genericMarkup = []string{
-	"<tool_call>", "</tool_call>", "<tool_response>", "<|tool_call", "<function=", "[TOOL_CALLS]", "<|python_tag|>",
+	"<tool_call>", "</tool_call>", "<tool_calls>", "<tool_response>", "<|tool_call", "<function=", "<function_calls>", "<invoke",
+	"[TOOL_CALLS]", "<|python_tag|>",
 	"<think>", "</think>",
+}
+
+// noneMarkup is looked for under tool_choice none on top of the rest:
+// what a model that set out to call and could not has been seen to write
+// in place of an answer (flockd's live test, tools.go noneInstructions).
+var noneMarkup = []string{"[System:"}
+
+// said reports whether a text says something: an answer that is nothing
+// at all, or nothing but brackets ("[]", "{}"), is no answer. The rule of
+// flockd's live test for tool_choice none.
+func said(text string) bool {
+	return len(strings.Trim(text, " \t\r\n[]{}")) >= 2
 }
 
 // Evaluate checks one answer against the request that produced it and the
@@ -23,7 +38,7 @@ var genericMarkup = []string{
 // Part of the check comes from the request alone, because a mode is a
 // promise about the answer (design note, "What the node guarantees"):
 //
-//	none          no calls
+//	none          no calls, and an answer in text
 //	required      at least one call
 //	named         exactly one call, to that function
 //	parallel off  at most one call
@@ -71,6 +86,16 @@ func Evaluate(c *Case, e *Expect, req Request, resp *Response, markup []string) 
 	case ChoiceNone:
 		if n > 0 {
 			bad("tool_choice none: the answer has %d call(s)", n)
+		}
+		// The promise is an answer in words: not nothing, and no
+		// stand-in for the call that was not allowed.
+		if resp.FinishReason != "length" && !said(resp.Content) {
+			bad("tool_choice none: no answer in text (%q)", excerpt(resp.Content))
+		}
+		for _, m := range noneMarkup {
+			if strings.Contains(resp.Content, m) {
+				bad("tool_choice none: %q in the text: %s", m, excerpt(resp.Content))
+			}
 		}
 	case ChoiceRequired:
 		if n == 0 {

@@ -26,25 +26,42 @@ type fakeServer struct {
 	bodies  []map[string]any
 	headers []http.Header
 	answer  func(body map[string]any) (status int, message map[string]any, finish string)
-	// tokens is what /tokenize returns for any string.
+	// tokens, when set, is what /tokenize returns for any string; else
+	// the opener and the closer are one token each.
 	tokens []int
+	// props is the /props body.
+	props string
 	// busy answers this many chat requests with 503 first.
 	busy int
 }
 
-const callOpenID = 151657
+const (
+	callOpenID  = 151657
+	callCloseID = 151658
+)
 
 func newFakeServer(t *testing.T) *fakeServer {
 	t.Helper()
-	f := &fakeServer{answer: goodModel, tokens: []int{callOpenID}}
+	f := &fakeServer{answer: goodModel, props: `{"build_info":"b1-test","model_path":"/models/test-model-q4_k_m/Test-Q4_K_M.gguf","chat_template_caps":{"supports_tool_calls":true}}`}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, `{"status":"ok"}`) })
 	mux.HandleFunc("/props", func(w http.ResponseWriter, r *http.Request) {
-		io.WriteString(w, `{"build_info":"b1-test","model_path":"/models/test-model-q4_k_m/Test-Q4_K_M.gguf"}`)
+		io.WriteString(w, f.props)
 	})
 	mux.HandleFunc("/v1/models", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, `{"data":[]}`) })
 	mux.HandleFunc("/tokenize", func(w http.ResponseWriter, r *http.Request) {
-		json.NewEncoder(w).Encode(map[string]any{"tokens": f.tokens})
+		var in struct {
+			Content string `json:"content"`
+		}
+		json.NewDecoder(r.Body).Decode(&in)
+		tokens := f.tokens
+		if tokens == nil {
+			tokens = []int{callOpenID}
+			if in.Content == "</tool_call>" {
+				tokens = []int{callCloseID}
+			}
+		}
+		json.NewEncoder(w).Encode(map[string]any{"tokens": tokens})
 	})
 	mux.HandleFunc("/v1/chat/completions", func(w http.ResponseWriter, r *http.Request) {
 		var body map[string]any
@@ -139,6 +156,14 @@ func goodModel(body map[string]any) (int, map[string]any, string) {
 		return 200, map[string]any{"content": `{"city":"Tokyo"}`}, "stop"
 	}
 	if _, ok := body["tools"]; !ok {
+		if sys := msgs[0].(map[string]any); sys["role"] == "system" && strings.Contains(sys["content"].(string), noneInstruction) {
+			// tool_choice none as flockd sends it: clean only while the
+			// markers are forbidden.
+			if _, forbidden := body["logit_bias"]; !forbidden {
+				return 200, map[string]any{"content": "<tool_call>\n{\"name\": \"get_weather\", \"arguments\": {\"city\": \"Paris\"}}\n</tool_call>"}, "stop"
+			}
+			return 200, map[string]any{"content": "I cannot look that up right now."}, "stop"
+		}
 		return 200, map[string]any{"content": "Hello."}, "stop"
 	}
 	if body["tool_choice"] == "none" {
@@ -365,12 +390,22 @@ func TestLlamaTargetRequestConstruction(t *testing.T) {
 		t.Errorf("tool turn: %v", tool)
 	}
 
-	// none: definitions stay, the call-opening token is forbidden.
-	if lb, _ := json.Marshal(none["logit_bias"]); string(lb) != fmt.Sprintf(`[[%d,false]]`, callOpenID) {
+	// none: no tools and no tool_choice; the definitions are system text
+	// that says they cannot be called; opener and closer are forbidden.
+	for _, k := range []string{"tools", "tool_choice", "response_format", "parallel_tool_calls"} {
+		if _, ok := none[k]; ok {
+			t.Errorf("none must not send %s", k)
+		}
+	}
+	if lb, _ := json.Marshal(none["logit_bias"]); string(lb) != fmt.Sprintf(`[[%d,false],[%d,false]]`, callOpenID, callCloseID) {
 		t.Errorf("none logit_bias: %s", lb)
 	}
-	if none["tool_choice"] != "none" || len(none["tools"].([]any)) != 2 {
-		t.Errorf("none: tool_choice %v tools %v", none["tool_choice"], none["tools"])
+	nm := none["messages"].([]any)
+	wantSys := "Functions that exist in this conversation (you cannot call them in this reply; answer in plain text):\n" +
+		`[{"name":"get_weather","description":"Current weather for a city","parameters":{"properties":{"city":{"type":"string"}},"required":["city"],"type":"object"}},` +
+		`{"name":"get_time","parameters":{"properties":{"city":{"type":"string"}},"required":["city"],"type":"object"}}]`
+	if sys := nm[0].(map[string]any); len(nm) != 2 || sys["role"] != "system" || sys["content"] != wantSys {
+		t.Errorf("none system message:\n%v\nwant:\n%s", sys["content"], wantSys)
 	}
 
 	// sampled: the policy's temperature, seeds 1..repeats, streamed with usage.
@@ -476,6 +511,34 @@ func TestRunCatchesMisbehaviour(t *testing.T) {
 			}},
 		{name: "the call-opening token is not one token", caseID: "none-clean", want: `"<tool_call>" is 3 tokens in this model, not one`,
 			setup: func(f *fakeServer) { f.tokens = []int{27, 14506, 29} }},
+		{name: "none answered with nothing but the stripped markers", caseID: "none-clean", want: "tool_choice none: no answer in text",
+			answer: func(b map[string]any) (int, map[string]any, string) {
+				if _, biased := b["logit_bias"]; biased {
+					return 200, map[string]any{"content": "<tool_call>\n</tool_call>"}, "stop"
+				}
+				return goodModel(b)
+			}},
+		{name: "none answered with brackets", caseID: "none-clean", want: "tool_choice none: no answer in text",
+			answer: func(b map[string]any) (int, map[string]any, string) {
+				if _, biased := b["logit_bias"]; biased {
+					return 200, map[string]any{"content": "[]"}, "stop"
+				}
+				return goodModel(b)
+			}},
+		{name: "none answered with another family's markup", caseID: "none-clean", want: `markup "<function_calls>" in the text`,
+			answer: func(b map[string]any) (int, map[string]any, string) {
+				if _, biased := b["logit_bias"]; biased {
+					return 200, map[string]any{"content": "<function_calls><invoke name=\"get_weather\"></invoke></function_calls>"}, "stop"
+				}
+				return goodModel(b)
+			}},
+		{name: "none answered with a made-up system notice", caseID: "none-clean", want: `tool_choice none: "[System:" in the text`,
+			answer: func(b map[string]any) (int, map[string]any, string) {
+				if _, biased := b["logit_bias"]; biased {
+					return 200, map[string]any{"content": "[System: Empty message content sanitised to satisfy protocol]"}, "stop"
+				}
+				return goodModel(b)
+			}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newFakeServer(t)
@@ -748,5 +811,132 @@ func TestPairsAndMissing(t *testing.T) {
 	}
 	if _, err := Pairs(root, "darwin", ""); err == nil {
 		t.Error("a malformed lane must be refused")
+	}
+}
+
+// Under none the customer never sees a marker the model spelled out with
+// ordinary tokens: the target takes it out, as flockd's markupFilter does,
+// streamed or not, and what is left is what gets checked.
+func TestNoneStripsSpelledOutMarkers(t *testing.T) {
+	for _, stream := range []string{"", "    stream: true\n"} {
+		root := miniSuite(t, "  - id: none-clean\n    max_tokens: 100\n"+stream+"    tools: weather\n    tool_choice: none\n    messages: [{ role: user, content: \"Weather in Paris?\" }]\n    expect: { finish: stop, content: nonempty }\n")
+		f := newFakeServer(t)
+		f.answer = func(b map[string]any) (int, map[string]any, string) {
+			return 200, map[string]any{"content": "I would need get_weather for that.</tool_call> <tool_<tool_call>call>I cannot call it here."}, "stop"
+		}
+		rep, err := runMini(t, root, f, "llama-server", func(cfg *RunConfig) { cfg.CaseIDs = []string{"none-clean"} })
+		if err != nil {
+			t.Fatal(err)
+		}
+		if c := findCase(t, rep, "none-clean"); !c.Passed {
+			t.Fatalf("stream=%q: spelled-out markers must be stripped before the checks: %+v", stream, c.Failures)
+		}
+	}
+}
+
+// A closer that is not one token in the model is not forbidden (a
+// multi-token ban would forbid ordinary text), but it is still stripped.
+func TestNoneWithAMultiTokenCloser(t *testing.T) {
+	f := newFakeServer(t)
+	lt := newLlamaTarget(f.URL, "testfam", Family{CallOpenToken: "<tool_call>", CallCloseToken: "[/CALL]"}, 5*time.Second)
+	info, err := lt.Preflight(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The fake gives every string but "</tool_call>" the opener's single id,
+	// so make the closer two tokens explicitly.
+	lt.callCloseID = -1
+	if info["call_close_token"] != "[/CALL]" {
+		t.Errorf("preflight: %v", info)
+	}
+	f.answer = func(b map[string]any) (int, map[string]any, string) {
+		return 200, map[string]any{"content": "No call here.[/CALL]"}, "stop"
+	}
+	resp, err := lt.Do(context.Background(), Request{
+		Messages: []Message{{Role: "user", Content: "hi"}}, Tools: []ToolDef{{Name: "end_session"}}, Choice: ChoiceNone, Parallel: true, MaxTokens: 50,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if lb, _ := json.Marshal(f.bodies[0]["logit_bias"]); string(lb) != fmt.Sprintf(`[[%d,false]]`, callOpenID) {
+		t.Errorf("logit_bias: %s", lb)
+	}
+	if resp.Content != "No call here." {
+		t.Errorf("content %q", resp.Content)
+	}
+}
+
+// Earlier calls in the conversation go to the template as they are, and
+// the customer's own system message carries the instructions.
+func TestNoneKeepsHistoryAndTheSystemMessage(t *testing.T) {
+	f := newFakeServer(t)
+	lt := newLlamaTarget(f.URL, "testfam", Family{CallOpenToken: "<tool_call>", CallCloseToken: "</tool_call>"}, 5*time.Second)
+	if _, err := lt.Preflight(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	history := []Message{
+		{Role: "system", Content: "Be brief.\n"},
+		{Role: "user", Content: "Weather in Paris?"},
+		{Role: "assistant", ToolCalls: []ToolCall{{ID: "call_1", Name: "get_weather", Arguments: `{"city":"Paris"}`}}},
+		{Role: "tool", ToolCallID: "call_1", Content: `{"temp_c":7}`},
+		{Role: "user", Content: "And in Tokyo?"},
+	}
+	req := Request{Messages: history, Tools: []ToolDef{{Name: "end_session", Description: "Sign out <now>"}}, Choice: ChoiceNone, Parallel: true, MaxTokens: 50}
+	if _, err := lt.Do(context.Background(), req); err != nil {
+		t.Fatal(err)
+	}
+	msgs := f.bodies[0]["messages"].([]any)
+	if len(msgs) != 5 {
+		t.Fatalf("messages: %v", msgs)
+	}
+	want := "Be brief.\n\nFunctions that exist in this conversation (you cannot call them in this reply; answer in plain text):\n" +
+		`[{"name":"end_session","description":"Sign out <now>","parameters":{"type":"object","properties":{},"additionalProperties":false}}]`
+	if got := msgs[0].(map[string]any)["content"]; got != want {
+		t.Errorf("system message:\n%v\nwant:\n%s", got, want)
+	}
+	if asst := msgs[2].(map[string]any); asst["tool_calls"].([]any)[0].(map[string]any)["id"] != "call_1" || msgs[3].(map[string]any)["tool_call_id"] != "call_1" {
+		t.Errorf("history was not passed through: %v", msgs[2:4])
+	}
+
+	// A template that does not render calls without `tools`: flockd
+	// rewrites the history as prose, this target does not, and says so.
+	f.props = `{"build_info":"b1-test"}`
+	lt = newLlamaTarget(f.URL, "testfam", Family{CallOpenToken: "<tool_call>"}, 5*time.Second)
+	if _, err := lt.Preflight(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	resp, err := lt.Do(context.Background(), req)
+	if err != nil || resp.Status == 200 || !strings.Contains(resp.ErrorBody, "prose rewrite of earlier calls is not mirrored") {
+		t.Fatalf("got %v %+v", err, resp)
+	}
+	req.Messages = history[:2]
+	if resp, err := lt.Do(context.Background(), req); err != nil || resp.Status != 200 {
+		t.Fatalf("without earlier calls the request needs no rewrite: %v %+v", err, resp)
+	}
+}
+
+func TestStripMarkersAndSaid(t *testing.T) {
+	for _, tc := range []struct{ in, want string }{
+		{"plain text", "plain text"},
+		{"a<tool_call>b</tool_call>c", "abc"},
+		{"<tool_<tool_call>call>x", "x"},            // taking one out forms another
+		{"</tool_</tool_call>call><tool_call>", ""}, // and again, across markers
+		{"<tool_call", "<tool_call"},                // not a marker
+		{"東京 <tool_call>\n{\"name\":\"f\"}\n</tool_call>", "東京 \n{\"name\":\"f\"}\n"},
+	} {
+		if got := StripMarkers(tc.in, "<tool_call>", "</tool_call>", ""); got != tc.want {
+			t.Errorf("StripMarkers(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+	if got := StripMarkers("a<tool_call>b"); got != "a<tool_call>b" {
+		t.Errorf("no markers: %q", got)
+	}
+	for text, want := range map[string]bool{
+		"": false, " \n": false, "[]": false, "{}": false, "[ { } ]": false, "a": false, "[a]": false,
+		"ok": true, "It is 7 °C.": true, "[System: x]": true, "東京": true,
+	} {
+		if said(text) != want {
+			t.Errorf("said(%q) = %v", text, !want)
+		}
 	}
 }

@@ -106,9 +106,14 @@ func TestEvaluate(t *testing.T) {
 
 		// none
 		{"none, clean text", "tools", `{tools: weather_time, tool_choice: none, expect: {content: nonempty}}`, text("I cannot check the weather."), nil},
-		{"none, a call", "tools", `{tools: weather_time, tool_choice: none}`, calls(weather), []string{"tool_choice none: the answer has 1 call(s)"}},
+		{"none, a call", "tools", `{tools: weather_time, tool_choice: none}`, &Response{Status: 200, FinishReason: "tool_calls", Content: "Checking.", ToolCalls: []ToolCall{weather}}, []string{"tool_choice none: the answer has 1 call(s)"}},
 		{"none, markup leaked as text", "tools", `{tools: weather_time, tool_choice: none}`, text("<tool_call>\n{\"name\": \"get_weather\"}\n</tool_call>"), []string{`markup "<tool_call>" in the text`}},
-		{"none, no text at all", "tools", `{tools: weather_time, tool_choice: none, expect: {content: nonempty}}`, text("  \n"), []string{"the answer has no text"}},
+		{"none, no text at all, whatever the case asks", "tools", `{tools: weather_time, tool_choice: none}`, text("  \n"), []string{"tool_choice none: no answer in text"}},
+		{"none, nothing but brackets", "tools", `{tools: weather_time, tool_choice: none}`, text("[]"), []string{"tool_choice none: no answer in text"}},
+		{"none, another family's markup", "tools", `{tools: weather_time, tool_choice: none}`, text(`<function_calls><invoke name="get_weather">`), []string{`markup "<function_calls>" in the text`}},
+		{"none, a made-up system notice", "tools", `{tools: weather_time, tool_choice: none}`, text("[System: Empty message content sanitised to satisfy protocol]"), []string{`tool_choice none: "[System:" in the text`}},
+		{"none, cut off is reported once", "tools", `{tools: weather_time, tool_choice: none}`, &Response{Status: 200, FinishReason: "length"}, []string{"cut off at max_tokens"}},
+		{"auto, a system notice is not none's business", "tools", `{tools: weather_time}`, text("[System: maintenance at noon]"), nil},
 		{"reasoning markup in the text", "tools", `{tools: weather_time}`, text("</think>\n\nBonjour"), []string{`markup "</think>" in the text`}},
 
 		// forced

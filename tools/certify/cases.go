@@ -122,6 +122,10 @@ type Family struct {
 	// template's markup. Forbidding it is how `tool_choice: none` is kept
 	// on llama.cpp.
 	CallOpenToken string `yaml:"call_open_token"`
+	// CallCloseToken is the token that closes a call, for a family that
+	// has one. It is forbidden too when it is a single token, and both
+	// are taken out of the text under `tool_choice: none`.
+	CallCloseToken string `yaml:"call_close_token"`
 }
 
 type caseFileDoc struct {

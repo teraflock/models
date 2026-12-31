@@ -119,7 +119,7 @@ func miniSuite(t *testing.T, toolsCase string) string {
 		}
 	}
 	put("certification/policy.yaml", "suite_version: 1\nruntime_build: llamacpp-b13368-1\nrequired_lanes: [darwin-arm64-metal]\ntargets: [llama-server, openai]\nsampled: { temperature: 0.7, repeats: 4, min_pass_rate: 0.75 }\n")
-	put("certification/families.yaml", "families:\n  testfam:\n    call_open_token: \"<tool_call>\"\n")
+	put("certification/families.yaml", "families:\n  testfam:\n    call_open_token: \"<tool_call>\"\n    call_close_token: \"</tool_call>\"\n")
 	put("certification/toolsets.yaml", `toolsets:
   weather:
     - name: get_weather
