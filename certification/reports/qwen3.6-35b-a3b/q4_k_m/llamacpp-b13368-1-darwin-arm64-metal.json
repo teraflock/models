@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "suite_version": 1,
-  "cases_sha256": "61a50380c6a31a90951bc64a7113135a31e1729f054ba0a7d27b8b6babe02128",
+  "suite_version": 2,
+  "cases_sha256": "1f39c5c32f8ee3da3e05d05569facece521d9490e52f6e51ac908ba4551ed651",
   "model": "qwen3.6-35b-a3b",
   "quant": "Q4_K_M",
   "model_sha256": "f4ffe03c9139e6a905a5d346f77d9fabdd179367c3280dfd005d1e75ca5ed8c8",
   "runtime_build_id": "llamacpp-b13368-1",
   "lane": "darwin-arm64-metal",
   "target": "llama-server",
-  "started_at": "2026-12-31T16:18:12Z",
-  "finished_at": "2026-12-31T16:25:29Z",
+  "started_at": "2026-12-31T16:56:52Z",
+  "finished_at": "2026-12-31T17:02:21Z",
   "platform": {
     "os": "darwin",
     "arch": "arm64"
@@ -20,12 +20,15 @@
     "min_pass_rate": 0.95
   },
   "preflight": {
+    "call_close_token": "</tool_call>",
+    "call_close_token_id": 248059,
     "call_open_token": "<tool_call>",
     "call_open_token_id": 248058,
     "family": "qwen3.6",
     "llama_server_build_info": "b1-7b923e6",
     "mirrors_flockd": true,
-    "model_file": "Qwen3.6-35B-A3B-Q4_K_M.gguf"
+    "model_file": "Qwen3.6-35B-A3B-Q4_K_M.gguf",
+    "template_renders_tool_calls": true
   },
   "groups": {
     "structured_output": {
@@ -45,7 +48,7 @@
     },
     "tools": {
       "passed": true,
-      "cases": 30,
+      "cases": 34,
       "failed_cases": []
     }
   },
@@ -57,7 +60,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 896
+      "duration_ms": 1119
     },
     {
       "id": "json-object-unprompted",
@@ -66,7 +69,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 241
+      "duration_ms": 290
     },
     {
       "id": "schema-flat",
@@ -75,7 +78,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 488
+      "duration_ms": 552
     },
     {
       "id": "schema-nested-array-bounds",
@@ -84,7 +87,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 1185
+      "duration_ms": 1417
     },
     {
       "id": "schema-enum-const-nullable",
@@ -93,7 +96,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 801
+      "duration_ms": 861
     },
     {
       "id": "schema-defs-ref",
@@ -102,7 +105,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 742
+      "duration_ms": 863
     },
     {
       "id": "schema-recursive-ref",
@@ -111,7 +114,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 807
+      "duration_ms": 957
     },
     {
       "id": "schema-any-of",
@@ -120,7 +123,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 277
+      "duration_ms": 332
     },
     {
       "id": "schema-one-of",
@@ -129,7 +132,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 269
+      "duration_ms": 287
     },
     {
       "id": "schema-all-of",
@@ -138,7 +141,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 421
+      "duration_ms": 454
     },
     {
       "id": "schema-pattern",
@@ -147,7 +150,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 321
+      "duration_ms": 348
     },
     {
       "id": "schema-format-date",
@@ -156,7 +159,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 346
+      "duration_ms": 388
     },
     {
       "id": "schema-integer-range",
@@ -165,7 +168,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 286
+      "duration_ms": 339
     },
     {
       "id": "schema-string-lengths",
@@ -174,7 +177,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 302
+      "duration_ms": 323
     },
     {
       "id": "schema-top-level-array",
@@ -183,7 +186,7 @@
       "passed": false,
       "runs": 1,
       "passes": 0,
-      "duration_ms": 5383,
+      "duration_ms": 6562,
       "failures": [
         {
           "seed": 1,
@@ -202,7 +205,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 449
+      "duration_ms": 609
     },
     {
       "id": "schema-system-prompt",
@@ -211,7 +214,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 525
+      "duration_ms": 668
     },
     {
       "id": "schema-stream",
@@ -220,7 +223,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 621
+      "duration_ms": 746
     },
     {
       "id": "json-object-stream",
@@ -229,7 +232,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 784
+      "duration_ms": 924
     },
     {
       "id": "schema-flat-reasoning",
@@ -238,7 +241,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 9103
+      "duration_ms": 11126
     },
     {
       "id": "json-object-reasoning",
@@ -247,7 +250,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 10650
+      "duration_ms": 13441
     },
     {
       "id": "sampled-schema-flat",
@@ -256,7 +259,7 @@
       "passed": true,
       "runs": 20,
       "passes": 20,
-      "duration_ms": 9327
+      "duration_ms": 9749
     },
     {
       "id": "sampled-schema-nested",
@@ -265,7 +268,7 @@
       "passed": true,
       "runs": 20,
       "passes": 20,
-      "duration_ms": 24142
+      "duration_ms": 25474
     },
     {
       "id": "sampled-json-object",
@@ -274,7 +277,7 @@
       "passed": true,
       "runs": 20,
       "passes": 20,
-      "duration_ms": 14802
+      "duration_ms": 15517
     },
     {
       "id": "required-no-tool-wanted",
@@ -283,7 +286,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 493
+      "duration_ms": 515
     },
     {
       "id": "required-tool-wanted",
@@ -292,7 +295,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 317
+      "duration_ms": 325
     },
     {
       "id": "required-parallel",
@@ -301,7 +304,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 2244
+      "duration_ms": 2153
     },
     {
       "id": "required-parallel-false",
@@ -310,7 +313,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 661
+      "duration_ms": 686
     },
     {
       "id": "required-system-prompt",
@@ -319,7 +322,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 530
+      "duration_ms": 547
     },
     {
       "id": "required-strict-out-of-range",
@@ -328,7 +331,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 644
+      "duration_ms": 654
     },
     {
       "id": "required-args-nested",
@@ -337,7 +340,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 1295
+      "duration_ms": 1377
     },
     {
       "id": "required-args-non-ascii",
@@ -346,7 +349,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 1080
+      "duration_ms": 1057
     },
     {
       "id": "required-no-parameters",
@@ -355,7 +358,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 508
+      "duration_ms": 514
     },
     {
       "id": "required-32-definitions",
@@ -364,7 +367,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 2043
+      "duration_ms": 1892
     },
     {
       "id": "required-stream",
@@ -373,7 +376,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 310
+      "duration_ms": 306
     },
     {
       "id": "named-other-function-fits",
@@ -382,7 +385,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 451
+      "duration_ms": 503
     },
     {
       "id": "named-no-tool-wanted",
@@ -391,7 +394,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 445
+      "duration_ms": 463
     },
     {
       "id": "named-many-wanted",
@@ -400,7 +403,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 729
+      "duration_ms": 761
     },
     {
       "id": "named-32-definitions",
@@ -409,7 +412,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 734
+      "duration_ms": 759
     },
     {
       "id": "named-with-history",
@@ -418,7 +421,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 485
+      "duration_ms": 488
     },
     {
       "id": "named-stream",
@@ -436,7 +439,7 @@
       "passed": false,
       "runs": 1,
       "passes": 0,
-      "duration_ms": 20368,
+      "duration_ms": 21463,
       "failures": [
         {
           "seed": 1,
@@ -455,7 +458,7 @@
       "passed": false,
       "runs": 1,
       "passes": 0,
-      "duration_ms": 20599,
+      "duration_ms": 21495,
       "failures": [
         {
           "seed": 1,
@@ -474,7 +477,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 18307
+      "duration_ms": 19058
     },
     {
       "id": "sampled-required-no-tool-wanted",
@@ -483,7 +486,7 @@
       "passed": true,
       "runs": 20,
       "passes": 20,
-      "duration_ms": 6350
+      "duration_ms": 6480
     },
     {
       "id": "sampled-named",
@@ -492,7 +495,7 @@
       "passed": true,
       "runs": 20,
       "passes": 20,
-      "duration_ms": 6872
+      "duration_ms": 7076
     },
     {
       "id": "sampled-required-strict",
@@ -501,7 +504,7 @@
       "passed": true,
       "runs": 20,
       "passes": 20,
-      "duration_ms": 12723
+      "duration_ms": 13121
     },
     {
       "id": "auto-call-needed",
@@ -510,7 +513,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 834
+      "duration_ms": 878
     },
     {
       "id": "auto-no-call",
@@ -519,7 +522,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 104
+      "duration_ms": 113
     },
     {
       "id": "auto-system-prompt",
@@ -528,7 +531,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 898
+      "duration_ms": 881
     },
     {
       "id": "auto-no-parameters",
@@ -537,7 +540,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 665
+      "duration_ms": 677
     },
     {
       "id": "auto-parallel",
@@ -546,7 +549,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 1951
+      "duration_ms": 2021
     },
     {
       "id": "auto-parallel-false",
@@ -555,7 +558,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 442
+      "duration_ms": 447
     },
     {
       "id": "auto-round-trip",
@@ -564,7 +567,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 1011
+      "duration_ms": 1045
     },
     {
       "id": "auto-round-trip-parallel",
@@ -573,7 +576,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 2746
+      "duration_ms": 2684
     },
     {
       "id": "auto-history-next-call",
@@ -582,7 +585,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 615
+      "duration_ms": 641
     },
     {
       "id": "auto-args-nested",
@@ -591,7 +594,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 2450
+      "duration_ms": 2451
     },
     {
       "id": "auto-args-enum",
@@ -600,7 +603,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 742
+      "duration_ms": 696
     },
     {
       "id": "auto-args-non-ascii",
@@ -609,7 +612,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 1692
+      "duration_ms": 1707
     },
     {
       "id": "auto-32-definitions",
@@ -618,7 +621,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 4176
+      "duration_ms": 3556
     },
     {
       "id": "auto-32-definitions-no-call",
@@ -627,7 +630,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 150
+      "duration_ms": 149
     },
     {
       "id": "auto-stream-call",
@@ -636,7 +639,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 522
+      "duration_ms": 479
     },
     {
       "id": "auto-stream-parallel",
@@ -645,7 +648,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 1717
+      "duration_ms": 1778
     },
     {
       "id": "auto-stream-no-call",
@@ -654,7 +657,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 131
+      "duration_ms": 121
     },
     {
       "id": "none-tool-wanted",
@@ -663,7 +666,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 313
+      "duration_ms": 623
     },
     {
       "id": "none-with-history",
@@ -672,7 +675,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 466
+      "duration_ms": 460
     },
     {
       "id": "none-stream",
@@ -681,7 +684,34 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 249
+      "duration_ms": 342
+    },
+    {
+      "id": "none-after-tool-result",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 455
+    },
+    {
+      "id": "none-system-prompt",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 729
+    },
+    {
+      "id": "none-32-definitions",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2367
     },
     {
       "id": "auto-call-needed-reasoning",
@@ -690,7 +720,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 16249
+      "duration_ms": 6573
     },
     {
       "id": "auto-no-call-reasoning",
@@ -699,7 +729,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 1850
+      "duration_ms": 1692
     },
     {
       "id": "auto-parallel-false-reasoning",
@@ -708,7 +738,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 19581
+      "duration_ms": 16765
     },
     {
       "id": "auto-stream-call-reasoning",
@@ -717,7 +747,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 19718
+      "duration_ms": 6760
     },
     {
       "id": "none-reasoning",
@@ -726,7 +756,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 23669
+      "duration_ms": 2323
     },
     {
       "id": "sampled-auto-call-needed",
@@ -735,7 +765,7 @@
       "passed": true,
       "runs": 20,
       "passes": 19,
-      "duration_ms": 14941,
+      "duration_ms": 8369,
       "failures": [
         {
           "seed": 1,
@@ -753,7 +783,7 @@
       "passed": true,
       "runs": 20,
       "passes": 20,
-      "duration_ms": 2387
+      "duration_ms": 1352
     },
     {
       "id": "sampled-auto-parallel-false",
@@ -762,7 +792,7 @@
       "passed": true,
       "runs": 20,
       "passes": 20,
-      "duration_ms": 24114
+      "duration_ms": 9748
     },
     {
       "id": "sampled-auto-args-nested",
@@ -771,7 +801,7 @@
       "passed": true,
       "runs": 20,
       "passes": 20,
-      "duration_ms": 99710
+      "duration_ms": 40091
     },
     {
       "id": "sampled-none",
@@ -780,7 +810,16 @@
       "passed": true,
       "runs": 20,
       "passes": 20,
-      "duration_ms": 11935
+      "duration_ms": 8448
+    },
+    {
+      "id": "sampled-none-with-history",
+      "group": "tools",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 6595
     }
   ]
 }
