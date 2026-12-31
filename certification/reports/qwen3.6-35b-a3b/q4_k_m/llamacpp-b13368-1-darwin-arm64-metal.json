@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "suite_version": 3,
-  "cases_sha256": "dd04df1623d156944f3d0d3a23af905244fe6c300233d4dda02e79136a9f7a7e",
+  "suite_version": 4,
+  "cases_sha256": "58353fbc854c93a1da62236a949b5ba2e148ed3cdc23f0aceb5d1ea2216874a1",
   "model": "qwen3.6-35b-a3b",
   "quant": "Q4_K_M",
   "model_sha256": "f4ffe03c9139e6a905a5d346f77d9fabdd179367c3280dfd005d1e75ca5ed8c8",
   "runtime_build_id": "llamacpp-b13368-1",
   "lane": "darwin-arm64-metal",
   "target": "llama-server",
-  "started_at": "2026-12-31T18:28:21Z",
-  "finished_at": "2026-12-31T18:36:13Z",
+  "started_at": "2026-12-31T22:24:27Z",
+  "finished_at": "2026-12-31T22:30:43Z",
   "platform": {
     "os": "darwin",
     "arch": "arm64"
@@ -60,7 +60,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 1256
+      "duration_ms": 1029
     },
     {
       "id": "json-object-unprompted",
@@ -69,7 +69,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 422
+      "duration_ms": 277
     },
     {
       "id": "schema-flat",
@@ -78,7 +78,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 667
+      "duration_ms": 515
     },
     {
       "id": "schema-nested-array-bounds",
@@ -87,7 +87,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 1810
+      "duration_ms": 1289
     },
     {
       "id": "schema-enum-const-nullable",
@@ -96,7 +96,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 1071
+      "duration_ms": 832
     },
     {
       "id": "schema-defs-ref",
@@ -105,7 +105,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 1110
+      "duration_ms": 799
     },
     {
       "id": "schema-recursive-ref",
@@ -114,7 +114,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 1204
+      "duration_ms": 880
     },
     {
       "id": "schema-any-of",
@@ -123,7 +123,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 359
+      "duration_ms": 298
     },
     {
       "id": "schema-one-of",
@@ -132,7 +132,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 343
+      "duration_ms": 279
     },
     {
       "id": "schema-all-of",
@@ -141,7 +141,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 585
+      "duration_ms": 432
     },
     {
       "id": "schema-pattern",
@@ -150,7 +150,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 398
+      "duration_ms": 326
     },
     {
       "id": "schema-format-date",
@@ -159,7 +159,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 500
+      "duration_ms": 362
     },
     {
       "id": "schema-integer-range",
@@ -168,7 +168,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 393
+      "duration_ms": 314
     },
     {
       "id": "schema-string-lengths",
@@ -177,7 +177,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 371
+      "duration_ms": 307
     },
     {
       "id": "schema-top-level-array",
@@ -186,7 +186,7 @@
       "passed": false,
       "runs": 1,
       "passes": 0,
-      "duration_ms": 8325,
+      "duration_ms": 5853,
       "failures": [
         {
           "seed": 1,
@@ -205,7 +205,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 623
+      "duration_ms": 490
     },
     {
       "id": "schema-system-prompt",
@@ -214,7 +214,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 749
+      "duration_ms": 554
     },
     {
       "id": "schema-stream",
@@ -223,7 +223,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 901
+      "duration_ms": 654
     },
     {
       "id": "json-object-stream",
@@ -232,7 +232,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 1155
+      "duration_ms": 833
     },
     {
       "id": "schema-flat-reasoning",
@@ -241,7 +241,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 13707
+      "duration_ms": 10063
     },
     {
       "id": "json-object-reasoning",
@@ -250,7 +250,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 15326
+      "duration_ms": 11616
     },
     {
       "id": "sampled-schema-flat",
@@ -259,7 +259,7 @@
       "passed": true,
       "runs": 20,
       "passes": 20,
-      "duration_ms": 11292
+      "duration_ms": 9331
     },
     {
       "id": "sampled-schema-nested",
@@ -268,7 +268,7 @@
       "passed": true,
       "runs": 20,
       "passes": 20,
-      "duration_ms": 29403
+      "duration_ms": 24093
     },
     {
       "id": "sampled-json-object",
@@ -277,7 +277,7 @@
       "passed": true,
       "runs": 20,
       "passes": 20,
-      "duration_ms": 18882
+      "duration_ms": 14814
     },
     {
       "id": "required-no-tool-wanted",
@@ -286,7 +286,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 631
+      "duration_ms": 491
     },
     {
       "id": "required-tool-wanted",
@@ -295,7 +295,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 394
+      "duration_ms": 314
     },
     {
       "id": "required-parallel",
@@ -304,7 +304,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 2702
+      "duration_ms": 2039
     },
     {
       "id": "required-parallel-false",
@@ -313,7 +313,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 842
+      "duration_ms": 667
     },
     {
       "id": "required-system-prompt",
@@ -322,7 +322,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 679
+      "duration_ms": 520
     },
     {
       "id": "required-strict-out-of-range",
@@ -331,7 +331,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 796
+      "duration_ms": 641
     },
     {
       "id": "required-args-nested",
@@ -340,7 +340,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 1787
+      "duration_ms": 1287
     },
     {
       "id": "required-args-non-ascii",
@@ -349,7 +349,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 1371
+      "duration_ms": 1022
     },
     {
       "id": "required-no-parameters",
@@ -358,7 +358,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 605
+      "duration_ms": 472
     },
     {
       "id": "required-32-definitions",
@@ -367,7 +367,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 2450
+      "duration_ms": 1834
     },
     {
       "id": "required-stream",
@@ -376,7 +376,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 422
+      "duration_ms": 300
     },
     {
       "id": "named-other-function-fits",
@@ -385,7 +385,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 618
+      "duration_ms": 467
     },
     {
       "id": "named-no-tool-wanted",
@@ -394,7 +394,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 586
+      "duration_ms": 454
     },
     {
       "id": "named-many-wanted",
@@ -403,7 +403,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 990
+      "duration_ms": 733
     },
     {
       "id": "named-32-definitions",
@@ -412,7 +412,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 923
+      "duration_ms": 725
     },
     {
       "id": "named-with-history",
@@ -421,7 +421,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 619
+      "duration_ms": 469
     },
     {
       "id": "named-stream",
@@ -430,7 +430,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 300
+      "duration_ms": 257
     },
     {
       "id": "required-no-tool-wanted-default-effort",
@@ -439,7 +439,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 645
+      "duration_ms": 484
     },
     {
       "id": "required-strict-out-of-range-default-effort",
@@ -448,7 +448,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 799
+      "duration_ms": 642
     },
     {
       "id": "named-other-function-fits-default-effort",
@@ -457,7 +457,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 334
+      "duration_ms": 262
     },
     {
       "id": "required-stream-default-effort",
@@ -466,7 +466,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 339
+      "duration_ms": 254
     },
     {
       "id": "required-no-tool-wanted-reasoning",
@@ -475,7 +475,7 @@
       "passed": false,
       "runs": 1,
       "passes": 0,
-      "duration_ms": 68060,
+      "duration_ms": 55360,
       "failures": [
         {
           "seed": 1,
@@ -494,7 +494,7 @@
       "passed": false,
       "runs": 1,
       "passes": 0,
-      "duration_ms": 61839,
+      "duration_ms": 55246,
       "failures": [
         {
           "seed": 1,
@@ -513,7 +513,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 21111
+      "duration_ms": 18277
     },
     {
       "id": "sampled-required-no-tool-wanted",
@@ -522,7 +522,7 @@
       "passed": true,
       "runs": 20,
       "passes": 20,
-      "duration_ms": 7019
+      "duration_ms": 6250
     },
     {
       "id": "sampled-named",
@@ -531,7 +531,7 @@
       "passed": true,
       "runs": 20,
       "passes": 20,
-      "duration_ms": 7820
+      "duration_ms": 6908
     },
     {
       "id": "sampled-required-strict",
@@ -540,7 +540,7 @@
       "passed": true,
       "runs": 20,
       "passes": 20,
-      "duration_ms": 14080
+      "duration_ms": 12141
     },
     {
       "id": "auto-call-needed",
@@ -549,7 +549,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 892
+      "duration_ms": 793
     },
     {
       "id": "auto-no-call",
@@ -558,7 +558,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 129
+      "duration_ms": 103
     },
     {
       "id": "auto-system-prompt",
@@ -567,7 +567,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 907
+      "duration_ms": 796
     },
     {
       "id": "auto-no-parameters",
@@ -576,7 +576,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 742
+      "duration_ms": 603
     },
     {
       "id": "auto-parallel",
@@ -585,7 +585,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 2215
+      "duration_ms": 1860
     },
     {
       "id": "auto-parallel-false",
@@ -594,7 +594,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 501
+      "duration_ms": 418
     },
     {
       "id": "auto-round-trip",
@@ -603,7 +603,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 1204
+      "duration_ms": 951
     },
     {
       "id": "auto-round-trip-parallel",
@@ -612,7 +612,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 3002
+      "duration_ms": 2489
     },
     {
       "id": "auto-history-next-call",
@@ -621,7 +621,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 673
+      "duration_ms": 594
     },
     {
       "id": "auto-args-nested",
@@ -630,7 +630,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 2761
+      "duration_ms": 2231
     },
     {
       "id": "auto-args-enum",
@@ -639,7 +639,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 726
+      "duration_ms": 602
     },
     {
       "id": "auto-args-non-ascii",
@@ -648,7 +648,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 1885
+      "duration_ms": 1582
     },
     {
       "id": "auto-32-definitions",
@@ -657,7 +657,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 3864
+      "duration_ms": 3212
     },
     {
       "id": "auto-32-definitions-no-call",
@@ -666,7 +666,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 156
+      "duration_ms": 132
     },
     {
       "id": "auto-stream-call",
@@ -675,7 +675,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 501
+      "duration_ms": 461
     },
     {
       "id": "auto-stream-parallel",
@@ -684,7 +684,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 1946
+      "duration_ms": 1569
     },
     {
       "id": "auto-stream-no-call",
@@ -693,7 +693,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 143
+      "duration_ms": 109
     },
     {
       "id": "none-tool-wanted",
@@ -702,7 +702,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 662
+      "duration_ms": 581
     },
     {
       "id": "none-with-history",
@@ -711,7 +711,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 527
+      "duration_ms": 417
     },
     {
       "id": "none-stream",
@@ -720,7 +720,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 398
+      "duration_ms": 337
     },
     {
       "id": "none-after-tool-result",
@@ -729,7 +729,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 517
+      "duration_ms": 422
     },
     {
       "id": "none-system-prompt",
@@ -738,7 +738,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 804
+      "duration_ms": 664
     },
     {
       "id": "none-32-definitions",
@@ -747,7 +747,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 2680
+      "duration_ms": 2126
     },
     {
       "id": "auto-call-needed-reasoning",
@@ -756,7 +756,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 7971
+      "duration_ms": 6125
     },
     {
       "id": "auto-no-call-reasoning",
@@ -765,7 +765,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 2007
+      "duration_ms": 1535
     },
     {
       "id": "auto-parallel-false-reasoning",
@@ -774,7 +774,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 21186
+      "duration_ms": 15856
     },
     {
       "id": "auto-stream-call-reasoning",
@@ -783,7 +783,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 8676
+      "duration_ms": 6491
     },
     {
       "id": "none-reasoning",
@@ -792,7 +792,7 @@
       "passed": true,
       "runs": 1,
       "passes": 1,
-      "duration_ms": 3021
+      "duration_ms": 2455
     },
     {
       "id": "sampled-auto-call-needed",
@@ -801,7 +801,7 @@
       "passed": true,
       "runs": 20,
       "passes": 19,
-      "duration_ms": 10813,
+      "duration_ms": 7866,
       "failures": [
         {
           "seed": 1,
@@ -819,7 +819,7 @@
       "passed": true,
       "runs": 20,
       "passes": 20,
-      "duration_ms": 1674
+      "duration_ms": 1277
     },
     {
       "id": "sampled-auto-parallel-false",
@@ -828,7 +828,7 @@
       "passed": true,
       "runs": 20,
       "passes": 20,
-      "duration_ms": 13020
+      "duration_ms": 8717
     },
     {
       "id": "sampled-auto-args-nested",
@@ -837,7 +837,7 @@
       "passed": true,
       "runs": 20,
       "passes": 20,
-      "duration_ms": 48257
+      "duration_ms": 34266
     },
     {
       "id": "sampled-none",
@@ -846,7 +846,7 @@
       "passed": true,
       "runs": 20,
       "passes": 20,
-      "duration_ms": 9730
+      "duration_ms": 7346
     },
     {
       "id": "sampled-none-with-history",
@@ -855,7 +855,7 @@
       "passed": true,
       "runs": 20,
       "passes": 20,
-      "duration_ms": 7710
+      "duration_ms": 5731
     }
   ]
 }

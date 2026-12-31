@@ -205,7 +205,24 @@ func (t *llamaTarget) Do(ctx context.Context, req Request) (*Response, error) {
 	if req.ResponseFormat != nil {
 		body["response_format"] = req.ResponseFormat.wire()
 	}
-	return t.c.chat(ctx, body, req.Stream)
+	resp, err := t.c.chat(ctx, body, req.Stream)
+	if err != nil {
+		return nil, err
+	}
+	return firstCallOnly(req, resp), nil
+}
+
+// firstCallOnly is flockd's hold on `parallel_tool_calls: false` under
+// auto (internal/runtime/llamacpp/tools.go, toolShaper.one): the runtime
+// is told, but not every template keeps the model to one call, so a node
+// passes on the first call and leaves out the rest. Without this the
+// suite failed models for answers no customer would have received
+// (qwen3-4b made four calls where a node returns one).
+func firstCallOnly(req Request, resp *Response) *Response {
+	if resp != nil && req.Choice == ChoiceAuto && len(req.Tools) > 0 && !req.Parallel && len(resp.ToolCalls) > 1 {
+		resp.ToolCalls = resp.ToolCalls[:1]
+	}
+	return resp
 }
 
 // noneInstruction opens the system text of tool_choice none; the

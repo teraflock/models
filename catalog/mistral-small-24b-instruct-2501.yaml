@@ -22,6 +22,10 @@ payout_share: 0.65 # share of the charge paid to the node
 source_repo: https://huggingface.co/bartowski/Mistral-Small-24B-Instruct-2501-GGUF
 quants:
   - quant: Q4_K_M
+    capabilities: # set by `certify apply` from certification/reports, never by hand
+      tools: false
+      tool_choice_forced: false
+      structured_output: true
     artifact_url: https://huggingface.co/bartowski/Mistral-Small-24B-Instruct-2501-GGUF/resolve/62a613c92d5a5f73bba6d348b51433b232c4640c/Mistral-Small-24B-Instruct-2501-Q4_K_M.gguf
     sha256: d1a6d049f09730c3f8ba26cf6b0b60c89790b5fdafa9a59c819acdfe93fffd1b
     size_bytes: 14333908672

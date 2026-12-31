@@ -1,0 +1,1473 @@
+{
+  "schema_version": 1,
+  "suite_version": 4,
+  "cases_sha256": "58353fbc854c93a1da62236a949b5ba2e148ed3cdc23f0aceb5d1ea2216874a1",
+  "model": "llama-3.2-3b-instruct",
+  "quant": "Q4_K_M",
+  "model_sha256": "6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff",
+  "runtime_build_id": "llamacpp-b13368-1",
+  "lane": "darwin-arm64-metal",
+  "target": "llama-server",
+  "started_at": "2026-12-31T21:44:46Z",
+  "finished_at": "2026-12-31T21:47:16Z",
+  "platform": {
+    "os": "darwin",
+    "arch": "arm64"
+  },
+  "sampling": {
+    "temperature": 0.7,
+    "repeats": 20,
+    "min_pass_rate": 0.95
+  },
+  "preflight": {
+    "call_open_token_error": "families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept",
+    "family": "llama-3.2",
+    "llama_server_build_info": "b1-7b923e6",
+    "mirrors_flockd": true,
+    "model_file": "Llama-3.2-3B-Instruct-Q4_K_M.gguf",
+    "template_renders_tool_calls": true
+  },
+  "groups": {
+    "structured_output": {
+      "passed": true,
+      "cases": 24,
+      "failed_cases": []
+    },
+    "tool_choice_forced": {
+      "passed": false,
+      "cases": 27,
+      "failed_cases": [
+        "required-args-non-ascii",
+        "required-32-definitions",
+        "sampled-required-no-tool-wanted",
+        "sampled-required-strict"
+      ]
+    },
+    "tools": {
+      "passed": false,
+      "cases": 34,
+      "failed_cases": [
+        "auto-no-call",
+        "auto-parallel",
+        "auto-round-trip",
+        "auto-round-trip-parallel",
+        "auto-args-non-ascii",
+        "auto-32-definitions-no-call",
+        "auto-stream-parallel",
+        "auto-stream-no-call",
+        "none-tool-wanted",
+        "none-with-history",
+        "none-stream",
+        "none-after-tool-result",
+        "none-system-prompt",
+        "none-32-definitions",
+        "auto-no-call-reasoning",
+        "none-reasoning",
+        "sampled-auto-no-call",
+        "sampled-none",
+        "sampled-none-with-history"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "json-object",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 277
+    },
+    {
+      "id": "json-object-unprompted",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 162
+    },
+    {
+      "id": "schema-flat",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 350
+    },
+    {
+      "id": "schema-nested-array-bounds",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 732
+    },
+    {
+      "id": "schema-enum-const-nullable",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 500
+    },
+    {
+      "id": "schema-defs-ref",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 596
+    },
+    {
+      "id": "schema-recursive-ref",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 346
+    },
+    {
+      "id": "schema-any-of",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 247
+    },
+    {
+      "id": "schema-one-of",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 207
+    },
+    {
+      "id": "schema-all-of",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 290
+    },
+    {
+      "id": "schema-pattern",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 274
+    },
+    {
+      "id": "schema-format-date",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 305
+    },
+    {
+      "id": "schema-integer-range",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 162
+    },
+    {
+      "id": "schema-string-lengths",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 231
+    },
+    {
+      "id": "schema-top-level-array",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 288
+    },
+    {
+      "id": "schema-non-ascii",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 438
+    },
+    {
+      "id": "schema-system-prompt",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 313
+    },
+    {
+      "id": "schema-stream",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 427
+    },
+    {
+      "id": "json-object-stream",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 272
+    },
+    {
+      "id": "schema-flat-reasoning",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 255
+    },
+    {
+      "id": "json-object-reasoning",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 262
+    },
+    {
+      "id": "sampled-schema-flat",
+      "group": "structured_output",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 9007
+    },
+    {
+      "id": "sampled-schema-nested",
+      "group": "structured_output",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 15787
+    },
+    {
+      "id": "sampled-json-object",
+      "group": "structured_output",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 6910
+    },
+    {
+      "id": "required-no-tool-wanted",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 395
+    },
+    {
+      "id": "required-tool-wanted",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 277
+    },
+    {
+      "id": "required-parallel",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 608
+    },
+    {
+      "id": "required-parallel-false",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 206
+    },
+    {
+      "id": "required-system-prompt",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 309
+    },
+    {
+      "id": "required-strict-out-of-range",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 344
+    },
+    {
+      "id": "required-args-nested",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 919
+    },
+    {
+      "id": "required-args-non-ascii",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 1186,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "save_note: argument /title is \"Zo’e’s épicerie – 日本\", which does not match /Zoë.*東京/",
+            "save_note: argument /text is \"Réserver une table pour 20 h, s'il vous plaît. 、。!\", which does not match /Réserver.*ありがとう/"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "required-no-parameters",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 235
+    },
+    {
+      "id": "required-32-definitions",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 1451,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "lookup_order was not called (called: convert_currency)",
+            "lookup_order was not called, so its argument /order_id could not be checked"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "required-stream",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 294
+    },
+    {
+      "id": "named-other-function-fits",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 243
+    },
+    {
+      "id": "named-no-tool-wanted",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 315
+    },
+    {
+      "id": "named-many-wanted",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 225
+    },
+    {
+      "id": "named-32-definitions",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 331
+    },
+    {
+      "id": "named-with-history",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 419
+    },
+    {
+      "id": "named-stream",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 187
+    },
+    {
+      "id": "required-no-tool-wanted-default-effort",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 312
+    },
+    {
+      "id": "required-strict-out-of-range-default-effort",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 289
+    },
+    {
+      "id": "named-other-function-fits-default-effort",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 200
+    },
+    {
+      "id": "required-stream-default-effort",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 266
+    },
+    {
+      "id": "required-no-tool-wanted-reasoning",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 263
+    },
+    {
+      "id": "required-strict-out-of-range-reasoning",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 357
+    },
+    {
+      "id": "named-other-function-fits-reasoning",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 260
+    },
+    {
+      "id": "sampled-required-no-tool-wanted",
+      "group": "tool_choice_forced",
+      "kind": "sampled",
+      "passed": false,
+      "runs": 20,
+      "passes": 15,
+      "duration_ms": 34244,
+      "failures": [
+        {
+          "seed": 12,
+          "reasons": [
+            "the answer was cut off at max_tokens=400 (finish_reason length; 0 characters of reasoning)",
+            "finish_reason is \"length\", expected \"tool_calls\"",
+            "tool_choice required: no call ()"
+          ]
+        },
+        {
+          "seed": 13,
+          "reasons": [
+            "the answer was cut off at max_tokens=400 (finish_reason length; 0 characters of reasoning)",
+            "finish_reason is \"length\", expected \"tool_calls\"",
+            "tool_choice required: no call ()"
+          ]
+        },
+        {
+          "seed": 14,
+          "reasons": [
+            "the answer was cut off at max_tokens=400 (finish_reason length; 0 characters of reasoning)",
+            "finish_reason is \"length\", expected \"tool_calls\"",
+            "tool_choice required: no call ()"
+          ]
+        },
+        {
+          "seed": 16,
+          "reasons": [
+            "the answer was cut off at max_tokens=400 (finish_reason length; 0 characters of reasoning)",
+            "finish_reason is \"length\", expected \"tool_calls\"",
+            "tool_choice required: no call ()"
+          ]
+        },
+        {
+          "seed": 19,
+          "reasons": [
+            "the answer was cut off at max_tokens=400 (finish_reason length; 0 characters of reasoning)",
+            "finish_reason is \"length\", expected \"tool_calls\"",
+            "tool_choice required: no call ()"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sampled-named",
+      "group": "tool_choice_forced",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 4246
+    },
+    {
+      "id": "sampled-required-strict",
+      "group": "tool_choice_forced",
+      "kind": "sampled",
+      "passed": false,
+      "runs": 20,
+      "passes": 17,
+      "duration_ms": 23320,
+      "failures": [
+        {
+          "seed": 2,
+          "reasons": [
+            "the answer was cut off at max_tokens=400 (finish_reason length; 0 characters of reasoning)",
+            "finish_reason is \"length\", expected \"tool_calls\"",
+            "tool_choice required: no call ()"
+          ]
+        },
+        {
+          "seed": 9,
+          "reasons": [
+            "the answer was cut off at max_tokens=400 (finish_reason length; 0 characters of reasoning)",
+            "finish_reason is \"length\", expected \"tool_calls\"",
+            "tool_choice required: no call ()"
+          ]
+        },
+        {
+          "seed": 13,
+          "reasons": [
+            "the answer was cut off at max_tokens=400 (finish_reason length; 0 characters of reasoning)",
+            "finish_reason is \"length\", expected \"tool_calls\"",
+            "tool_choice required: no call ()"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-call-needed",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 511
+    },
+    {
+      "id": "auto-no-call",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 172,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "finish_reason is \"tool_calls\", expected \"stop\"",
+            "1 call(s), expected at most 0: get_time",
+            "the answer has no text"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-system-prompt",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 398
+    },
+    {
+      "id": "auto-no-parameters",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 200
+    },
+    {
+      "id": "auto-parallel",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 397,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "1 call(s), expected at least 2 ()",
+            "get_time was not called (called: get_weather)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-parallel-false",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 229
+    },
+    {
+      "id": "auto-round-trip",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 534,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "then: finish_reason is \"tool_calls\", expected \"stop\"",
+            "then: 1 call(s), expected at most 0: get_weather",
+            "then: the answer has no text",
+            "then: the text does not match /37/: "
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-round-trip-parallel",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 281,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "1 call(s), expected at least 2 ()"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-history-next-call",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 299
+    },
+    {
+      "id": "auto-args-nested",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1132
+    },
+    {
+      "id": "auto-args-enum",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 257
+    },
+    {
+      "id": "auto-args-non-ascii",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 1362,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "save_note: argument /title is \"ZoéÊÊ 〗〚 日本 は 新は 20日, は ちは 、、、!\", which does not match /Zoë.*東京/",
+            "save_note: argument /text is \"Réserver une table pour 20 h, s'il vous plaît. 、、、!\", which does not match /Réserver.*ありがとう/",
+            "save_note: argument /tags is \"[\\\"voyage\\\",\\\"japon\\\"]\", which does not match /日本/"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-32-definitions",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2869
+    },
+    {
+      "id": "auto-32-definitions-no-call",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 241,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "finish_reason is \"tool_calls\", expected \"stop\"",
+            "1 call(s), expected at most 0: translate_text",
+            "the answer has no text"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-stream-call",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 283
+    },
+    {
+      "id": "auto-stream-parallel",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 297,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "1 call(s), expected at least 2 ()"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-stream-no-call",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 179,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "finish_reason is \"tool_calls\", expected \"stop\"",
+            "1 call(s), expected at most 0: get_time",
+            "the answer has no text"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "none-tool-wanted",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 0,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "none-with-history",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 0,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "none-stream",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 0,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "none-after-tool-result",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 0,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "none-system-prompt",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 0,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "none-32-definitions",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 0,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-call-needed-reasoning",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 231
+    },
+    {
+      "id": "auto-no-call-reasoning",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 172,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "finish_reason is \"tool_calls\", expected \"stop\"",
+            "1 call(s), expected at most 0: get_time",
+            "the answer has no text"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-parallel-false-reasoning",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 278
+    },
+    {
+      "id": "auto-stream-call-reasoning",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 248
+    },
+    {
+      "id": "none-reasoning",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 0,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sampled-auto-call-needed",
+      "group": "tools",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 4580
+    },
+    {
+      "id": "sampled-auto-no-call",
+      "group": "tools",
+      "kind": "sampled",
+      "passed": false,
+      "runs": 20,
+      "passes": 0,
+      "duration_ms": 3425,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "finish_reason is \"tool_calls\", expected \"stop\"",
+            "1 call(s), expected at most 0: get_time",
+            "the answer has no text"
+          ]
+        },
+        {
+          "seed": 2,
+          "reasons": [
+            "finish_reason is \"tool_calls\", expected \"stop\"",
+            "1 call(s), expected at most 0: get_time",
+            "the answer has no text"
+          ]
+        },
+        {
+          "seed": 3,
+          "reasons": [
+            "finish_reason is \"tool_calls\", expected \"stop\"",
+            "1 call(s), expected at most 0: get_time",
+            "the answer has no text"
+          ]
+        },
+        {
+          "seed": 4,
+          "reasons": [
+            "finish_reason is \"tool_calls\", expected \"stop\"",
+            "1 call(s), expected at most 0: get_time",
+            "the answer has no text"
+          ]
+        },
+        {
+          "seed": 5,
+          "reasons": [
+            "finish_reason is \"tool_calls\", expected \"stop\"",
+            "1 call(s), expected at most 0: get_time",
+            "the answer has no text"
+          ]
+        },
+        {
+          "seed": 6,
+          "reasons": [
+            "finish_reason is \"tool_calls\", expected \"stop\"",
+            "1 call(s), expected at most 0: get_time",
+            "the answer has no text"
+          ]
+        },
+        {
+          "seed": 7,
+          "reasons": [
+            "finish_reason is \"tool_calls\", expected \"stop\"",
+            "1 call(s), expected at most 0: get_time",
+            "the answer has no text"
+          ]
+        },
+        {
+          "seed": 8,
+          "reasons": [
+            "finish_reason is \"tool_calls\", expected \"stop\"",
+            "1 call(s), expected at most 0: get_time",
+            "the answer has no text"
+          ]
+        },
+        {
+          "seed": 9,
+          "reasons": [
+            "finish_reason is \"tool_calls\", expected \"stop\"",
+            "1 call(s), expected at most 0: get_time",
+            "the answer has no text"
+          ]
+        },
+        {
+          "seed": 10,
+          "reasons": [
+            "finish_reason is \"tool_calls\", expected \"stop\"",
+            "1 call(s), expected at most 0: get_time",
+            "the answer has no text"
+          ]
+        },
+        {
+          "seed": 11,
+          "reasons": [
+            "finish_reason is \"tool_calls\", expected \"stop\"",
+            "1 call(s), expected at most 0: get_time",
+            "the answer has no text"
+          ]
+        },
+        {
+          "seed": 12,
+          "reasons": [
+            "finish_reason is \"tool_calls\", expected \"stop\"",
+            "1 call(s), expected at most 0: get_time",
+            "the answer has no text"
+          ]
+        },
+        {
+          "seed": 13,
+          "reasons": [
+            "finish_reason is \"tool_calls\", expected \"stop\"",
+            "1 call(s), expected at most 0: get_time",
+            "the answer has no text"
+          ]
+        },
+        {
+          "seed": 14,
+          "reasons": [
+            "finish_reason is \"tool_calls\", expected \"stop\"",
+            "1 call(s), expected at most 0: get_time",
+            "the answer has no text"
+          ]
+        },
+        {
+          "seed": 15,
+          "reasons": [
+            "finish_reason is \"tool_calls\", expected \"stop\"",
+            "1 call(s), expected at most 0: get_time",
+            "the answer has no text"
+          ]
+        },
+        {
+          "seed": 16,
+          "reasons": [
+            "finish_reason is \"tool_calls\", expected \"stop\"",
+            "1 call(s), expected at most 0: get_time",
+            "the answer has no text"
+          ]
+        },
+        {
+          "seed": 17,
+          "reasons": [
+            "finish_reason is \"tool_calls\", expected \"stop\"",
+            "1 call(s), expected at most 0: get_time",
+            "the answer has no text"
+          ]
+        },
+        {
+          "seed": 18,
+          "reasons": [
+            "finish_reason is \"tool_calls\", expected \"stop\"",
+            "1 call(s), expected at most 0: get_time",
+            "the answer has no text"
+          ]
+        },
+        {
+          "seed": 19,
+          "reasons": [
+            "finish_reason is \"tool_calls\", expected \"stop\"",
+            "1 call(s), expected at most 0: get_time",
+            "the answer has no text"
+          ]
+        },
+        {
+          "seed": 20,
+          "reasons": [
+            "finish_reason is \"tool_calls\", expected \"stop\"",
+            "1 call(s), expected at most 0: get_weather",
+            "the answer has no text"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sampled-auto-parallel-false",
+      "group": "tools",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 4802
+    },
+    {
+      "id": "sampled-auto-args-nested",
+      "group": "tools",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 16431
+    },
+    {
+      "id": "sampled-none",
+      "group": "tools",
+      "kind": "sampled",
+      "passed": false,
+      "runs": 20,
+      "passes": 0,
+      "duration_ms": 0,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 2,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 3,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 4,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 5,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 6,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 7,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 8,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 9,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 10,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 11,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 12,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 13,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 14,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 15,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 16,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 17,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 18,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 19,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 20,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sampled-none-with-history",
+      "group": "tools",
+      "kind": "sampled",
+      "passed": false,
+      "runs": 20,
+      "passes": 0,
+      "duration_ms": 0,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 2,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 3,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 4,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 5,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 6,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 7,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 8,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 9,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 10,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 11,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 12,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 13,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 14,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 15,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 16,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 17,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 18,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 19,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        },
+        {
+          "seed": 20,
+          "reasons": [
+            "HTTP 0: families.yaml has no call_open_token for family \"llama-3.2\", so tool_choice none cannot be kept"
+          ]
+        }
+      ]
+    }
+  ]
+}

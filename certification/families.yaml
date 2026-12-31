@@ -20,3 +20,13 @@ families:
   qwen3.6:
     call_open_token: "<tool_call>"
     call_close_token: "</tool_call>"
+  # Hermes-style templates, the same markers as qwen4 and qwen3.6.
+  qwen3:
+    call_open_token: "<tool_call>"
+    call_close_token: "</tool_call>"
+  qwen2.5:
+    call_open_token: "<tool_call>"
+    call_close_token: "</tool_call>"
+  # Mistral: a call ends with the message, so there is no closer.
+  mistral-small:
+    call_open_token: "[TOOL_CALLS]"

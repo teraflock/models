@@ -1,0 +1,852 @@
+{
+  "schema_version": 1,
+  "suite_version": 4,
+  "cases_sha256": "58353fbc854c93a1da62236a949b5ba2e148ed3cdc23f0aceb5d1ea2216874a1",
+  "model": "qwen3-8b",
+  "quant": "Q4_K_M",
+  "model_sha256": "120307ba529eb2439d6c430d94104dabd578497bc7bfe7e322b5d9933b449bd4",
+  "runtime_build_id": "llamacpp-b13368-1",
+  "lane": "darwin-arm64-metal",
+  "target": "llama-server",
+  "started_at": "2026-12-31T21:51:27Z",
+  "finished_at": "2026-12-31T21:57:26Z",
+  "platform": {
+    "os": "darwin",
+    "arch": "arm64"
+  },
+  "sampling": {
+    "temperature": 0.7,
+    "repeats": 20,
+    "min_pass_rate": 0.95
+  },
+  "preflight": {
+    "call_close_token": "</tool_call>",
+    "call_close_token_id": 151658,
+    "call_open_token": "<tool_call>",
+    "call_open_token_id": 151657,
+    "family": "qwen3",
+    "llama_server_build_info": "b1-7b923e6",
+    "mirrors_flockd": true,
+    "model_file": "Qwen3-8B-Q4_K_M.gguf",
+    "template_renders_tool_calls": true
+  },
+  "groups": {
+    "structured_output": {
+      "passed": false,
+      "cases": 24,
+      "failed_cases": [
+        "schema-any-of",
+        "schema-one-of"
+      ]
+    },
+    "tool_choice_forced": {
+      "passed": true,
+      "cases": 27,
+      "failed_cases": []
+    },
+    "tools": {
+      "passed": false,
+      "cases": 34,
+      "failed_cases": [
+        "auto-32-definitions-no-call"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "json-object",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 912
+    },
+    {
+      "id": "json-object-unprompted",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 308
+    },
+    {
+      "id": "schema-flat",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 621
+    },
+    {
+      "id": "schema-nested-array-bounds",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1456
+    },
+    {
+      "id": "schema-enum-const-nullable",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 902
+    },
+    {
+      "id": "schema-defs-ref",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1236
+    },
+    {
+      "id": "schema-recursive-ref",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1366
+    },
+    {
+      "id": "schema-any-of",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 8373,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "the answer was cut off at max_tokens=400 (finish_reason length; 0 characters of reasoning)",
+            "finish_reason is \"length\", expected \"stop\"",
+            "json_schema: the text is not valid JSON: unexpected EOF: { \"height\": \"330 meters (1,083 feet) including antennas and spires, 276 meters (906 feet) to the top of the structure itself (excluding antennas and spires). The height is measured from the ground to the top of the highest point of the towe…"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "schema-one-of",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 8140,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "the answer was cut off at max_tokens=400 (finish_reason length; 0 characters of reasoning)",
+            "finish_reason is \"length\", expected \"stop\"",
+            "json_schema: the text is not valid JSON: unexpected EOF: { \"height\": \"330 meters (1,083 feet) including antennas and spires, 276 meters (906 feet) to the top of the structure itself (excluding antennas and spires). The height is measured from the ground to the top of the highest point of the towe…"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "schema-all-of",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 958
+    },
+    {
+      "id": "schema-pattern",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 573
+    },
+    {
+      "id": "schema-format-date",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 596
+    },
+    {
+      "id": "schema-integer-range",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 254
+    },
+    {
+      "id": "schema-string-lengths",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 372
+    },
+    {
+      "id": "schema-top-level-array",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1010
+    },
+    {
+      "id": "schema-non-ascii",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 584
+    },
+    {
+      "id": "schema-system-prompt",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 472
+    },
+    {
+      "id": "schema-stream",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 623
+    },
+    {
+      "id": "json-object-stream",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 745
+    },
+    {
+      "id": "schema-flat-reasoning",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 11244
+    },
+    {
+      "id": "json-object-reasoning",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 8301
+    },
+    {
+      "id": "sampled-schema-flat",
+      "group": "structured_output",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 10995
+    },
+    {
+      "id": "sampled-schema-nested",
+      "group": "structured_output",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 27576
+    },
+    {
+      "id": "sampled-json-object",
+      "group": "structured_output",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 16075
+    },
+    {
+      "id": "required-no-tool-wanted",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 635
+    },
+    {
+      "id": "required-tool-wanted",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 462
+    },
+    {
+      "id": "required-parallel",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1161
+    },
+    {
+      "id": "required-parallel-false",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 395
+    },
+    {
+      "id": "required-system-prompt",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 608
+    },
+    {
+      "id": "required-strict-out-of-range",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 641
+    },
+    {
+      "id": "required-args-nested",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1635
+    },
+    {
+      "id": "required-args-non-ascii",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1217
+    },
+    {
+      "id": "required-no-parameters",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 420
+    },
+    {
+      "id": "required-32-definitions",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2814
+    },
+    {
+      "id": "required-stream",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 586
+    },
+    {
+      "id": "named-other-function-fits",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 517
+    },
+    {
+      "id": "named-no-tool-wanted",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 572
+    },
+    {
+      "id": "named-many-wanted",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 448
+    },
+    {
+      "id": "named-32-definitions",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 809
+    },
+    {
+      "id": "named-with-history",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 464
+    },
+    {
+      "id": "named-stream",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 447
+    },
+    {
+      "id": "required-no-tool-wanted-default-effort",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 515
+    },
+    {
+      "id": "required-strict-out-of-range-default-effort",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 593
+    },
+    {
+      "id": "named-other-function-fits-default-effort",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 385
+    },
+    {
+      "id": "required-stream-default-effort",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 421
+    },
+    {
+      "id": "required-no-tool-wanted-reasoning",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2543
+    },
+    {
+      "id": "required-strict-out-of-range-reasoning",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 13923
+    },
+    {
+      "id": "named-other-function-fits-reasoning",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2439
+    },
+    {
+      "id": "sampled-required-no-tool-wanted",
+      "group": "tool_choice_forced",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 12637
+    },
+    {
+      "id": "sampled-named",
+      "group": "tool_choice_forced",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 8942
+    },
+    {
+      "id": "sampled-required-strict",
+      "group": "tool_choice_forced",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 11639
+    },
+    {
+      "id": "auto-call-needed",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1039
+    },
+    {
+      "id": "auto-no-call",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 109
+    },
+    {
+      "id": "auto-system-prompt",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 821
+    },
+    {
+      "id": "auto-no-parameters",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 688
+    },
+    {
+      "id": "auto-parallel",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2010
+    },
+    {
+      "id": "auto-parallel-false",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1944
+    },
+    {
+      "id": "auto-round-trip",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1015
+    },
+    {
+      "id": "auto-round-trip-parallel",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 3817
+    },
+    {
+      "id": "auto-history-next-call",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 559
+    },
+    {
+      "id": "auto-args-nested",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2405
+    },
+    {
+      "id": "auto-args-enum",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 559
+    },
+    {
+      "id": "auto-args-non-ascii",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1608
+    },
+    {
+      "id": "auto-32-definitions",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 4684
+    },
+    {
+      "id": "auto-32-definitions-no-call",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 678,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "finish_reason is \"tool_calls\", expected \"stop\"",
+            "1 call(s), expected at most 0: translate_text",
+            "the answer has no text"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-stream-call",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 583
+    },
+    {
+      "id": "auto-stream-parallel",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2020
+    },
+    {
+      "id": "auto-stream-no-call",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 102
+    },
+    {
+      "id": "none-tool-wanted",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 615
+    },
+    {
+      "id": "none-with-history",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 532
+    },
+    {
+      "id": "none-stream",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 523
+    },
+    {
+      "id": "none-after-tool-result",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 386
+    },
+    {
+      "id": "none-system-prompt",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 569
+    },
+    {
+      "id": "none-32-definitions",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 3490
+    },
+    {
+      "id": "auto-call-needed-reasoning",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2494
+    },
+    {
+      "id": "auto-no-call-reasoning",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2465
+    },
+    {
+      "id": "auto-parallel-false-reasoning",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 18782
+    },
+    {
+      "id": "auto-stream-call-reasoning",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2558
+    },
+    {
+      "id": "none-reasoning",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 3778
+    },
+    {
+      "id": "sampled-auto-call-needed",
+      "group": "tools",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 13025
+    },
+    {
+      "id": "sampled-auto-no-call",
+      "group": "tools",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 1366
+    },
+    {
+      "id": "sampled-auto-parallel-false",
+      "group": "tools",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 43825
+    },
+    {
+      "id": "sampled-auto-args-nested",
+      "group": "tools",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 46777
+    },
+    {
+      "id": "sampled-none",
+      "group": "tools",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 12522
+    },
+    {
+      "id": "sampled-none-with-history",
+      "group": "tools",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 9232
+    }
+  ]
+}

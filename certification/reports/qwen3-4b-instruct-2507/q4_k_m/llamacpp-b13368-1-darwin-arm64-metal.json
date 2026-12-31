@@ -1,0 +1,904 @@
+{
+  "schema_version": 1,
+  "suite_version": 4,
+  "cases_sha256": "58353fbc854c93a1da62236a949b5ba2e148ed3cdc23f0aceb5d1ea2216874a1",
+  "model": "qwen3-4b-instruct-2507",
+  "quant": "Q4_K_M",
+  "model_sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+  "runtime_build_id": "llamacpp-b13368-1",
+  "lane": "darwin-arm64-metal",
+  "target": "llama-server",
+  "started_at": "2026-12-31T21:30:25Z",
+  "finished_at": "2026-12-31T21:44:44Z",
+  "platform": {
+    "os": "darwin",
+    "arch": "arm64"
+  },
+  "sampling": {
+    "temperature": 0.7,
+    "repeats": 20,
+    "min_pass_rate": 0.95
+  },
+  "preflight": {
+    "call_close_token": "</tool_call>",
+    "call_close_token_id": 151658,
+    "call_open_token": "<tool_call>",
+    "call_open_token_id": 151657,
+    "family": "qwen3",
+    "llama_server_build_info": "b1-7b923e6",
+    "mirrors_flockd": true,
+    "model_file": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+    "template_renders_tool_calls": true
+  },
+  "groups": {
+    "structured_output": {
+      "passed": false,
+      "cases": 24,
+      "failed_cases": [
+        "schema-flat",
+        "sampled-schema-flat"
+      ]
+    },
+    "tool_choice_forced": {
+      "passed": true,
+      "cases": 27,
+      "failed_cases": []
+    },
+    "tools": {
+      "passed": true,
+      "cases": 34,
+      "failed_cases": []
+    }
+  },
+  "cases": [
+    {
+      "id": "json-object",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 307
+    },
+    {
+      "id": "json-object-unprompted",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 4566
+    },
+    {
+      "id": "schema-flat",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 6530,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "the answer was cut off at max_tokens=400 (finish_reason length; 1798 characters of reasoning)",
+            "finish_reason is \"length\", expected \"stop\"",
+            "json_schema: the text is not valid JSON: EOF: "
+          ]
+        }
+      ]
+    },
+    {
+      "id": "schema-nested-array-bounds",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1280
+    },
+    {
+      "id": "schema-enum-const-nullable",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 705
+    },
+    {
+      "id": "schema-defs-ref",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 730
+    },
+    {
+      "id": "schema-recursive-ref",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 740
+    },
+    {
+      "id": "schema-any-of",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 398
+    },
+    {
+      "id": "schema-one-of",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 418
+    },
+    {
+      "id": "schema-all-of",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 727
+    },
+    {
+      "id": "schema-pattern",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 325
+    },
+    {
+      "id": "schema-format-date",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 360
+    },
+    {
+      "id": "schema-integer-range",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 3447
+    },
+    {
+      "id": "schema-string-lengths",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 230
+    },
+    {
+      "id": "schema-top-level-array",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 293
+    },
+    {
+      "id": "schema-non-ascii",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 376
+    },
+    {
+      "id": "schema-system-prompt",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 4880
+    },
+    {
+      "id": "schema-stream",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 603
+    },
+    {
+      "id": "json-object-stream",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 325
+    },
+    {
+      "id": "schema-flat-reasoning",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 7282
+    },
+    {
+      "id": "json-object-reasoning",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 416
+    },
+    {
+      "id": "sampled-schema-flat",
+      "group": "structured_output",
+      "kind": "sampled",
+      "passed": false,
+      "runs": 20,
+      "passes": 11,
+      "duration_ms": 55797,
+      "failures": [
+        {
+          "seed": 4,
+          "reasons": [
+            "the answer was cut off at max_tokens=400 (finish_reason length; 1806 characters of reasoning)",
+            "finish_reason is \"length\", expected \"stop\"",
+            "json_schema: the text is not valid JSON: EOF: "
+          ]
+        },
+        {
+          "seed": 6,
+          "reasons": [
+            "the answer was cut off at max_tokens=400 (finish_reason length; 1870 characters of reasoning)",
+            "finish_reason is \"length\", expected \"stop\"",
+            "json_schema: the text is not valid JSON: EOF: "
+          ]
+        },
+        {
+          "seed": 7,
+          "reasons": [
+            "the answer was cut off at max_tokens=400 (finish_reason length; 1880 characters of reasoning)",
+            "finish_reason is \"length\", expected \"stop\"",
+            "json_schema: the text is not valid JSON: EOF: "
+          ]
+        },
+        {
+          "seed": 8,
+          "reasons": [
+            "the answer was cut off at max_tokens=400 (finish_reason length; 1839 characters of reasoning)",
+            "finish_reason is \"length\", expected \"stop\"",
+            "json_schema: the text is not valid JSON: EOF: "
+          ]
+        },
+        {
+          "seed": 9,
+          "reasons": [
+            "the answer was cut off at max_tokens=400 (finish_reason length; 1825 characters of reasoning)",
+            "finish_reason is \"length\", expected \"stop\"",
+            "json_schema: the text is not valid JSON: EOF: "
+          ]
+        },
+        {
+          "seed": 10,
+          "reasons": [
+            "the answer was cut off at max_tokens=400 (finish_reason length; 1710 characters of reasoning)",
+            "finish_reason is \"length\", expected \"stop\"",
+            "json_schema: the text is not valid JSON: unexpected EOF: { \"city\": \"Tokyo\", \"population_millions\": 14.000000000000004"
+          ]
+        },
+        {
+          "seed": 16,
+          "reasons": [
+            "the answer was cut off at max_tokens=400 (finish_reason length; 1825 characters of reasoning)",
+            "finish_reason is \"length\", expected \"stop\"",
+            "json_schema: the text is not valid JSON: EOF: "
+          ]
+        },
+        {
+          "seed": 18,
+          "reasons": [
+            "the answer was cut off at max_tokens=400 (finish_reason length; 1918 characters of reasoning)",
+            "finish_reason is \"length\", expected \"stop\"",
+            "json_schema: the text is not valid JSON: EOF: "
+          ]
+        },
+        {
+          "seed": 19,
+          "reasons": [
+            "the answer was cut off at max_tokens=400 (finish_reason length; 1851 characters of reasoning)",
+            "finish_reason is \"length\", expected \"stop\"",
+            "json_schema: the text is not valid JSON: EOF: "
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sampled-schema-nested",
+      "group": "structured_output",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 20647
+    },
+    {
+      "id": "sampled-json-object",
+      "group": "structured_output",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 7245
+    },
+    {
+      "id": "required-no-tool-wanted",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 488
+    },
+    {
+      "id": "required-tool-wanted",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2073
+    },
+    {
+      "id": "required-parallel",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 6382
+    },
+    {
+      "id": "required-parallel-false",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2201
+    },
+    {
+      "id": "required-system-prompt",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2189
+    },
+    {
+      "id": "required-strict-out-of-range",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 3176
+    },
+    {
+      "id": "required-args-nested",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 7831
+    },
+    {
+      "id": "required-args-non-ascii",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 6025
+    },
+    {
+      "id": "required-no-parameters",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1738
+    },
+    {
+      "id": "required-32-definitions",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 6652
+    },
+    {
+      "id": "required-stream",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2763
+    },
+    {
+      "id": "named-other-function-fits",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2260
+    },
+    {
+      "id": "named-no-tool-wanted",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 3269
+    },
+    {
+      "id": "named-many-wanted",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2393
+    },
+    {
+      "id": "named-32-definitions",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 4155
+    },
+    {
+      "id": "named-with-history",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2668
+    },
+    {
+      "id": "named-stream",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1884
+    },
+    {
+      "id": "required-no-tool-wanted-default-effort",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2656
+    },
+    {
+      "id": "required-strict-out-of-range-default-effort",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2882
+    },
+    {
+      "id": "named-other-function-fits-default-effort",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1853
+    },
+    {
+      "id": "required-stream-default-effort",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2576
+    },
+    {
+      "id": "required-no-tool-wanted-reasoning",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2508
+    },
+    {
+      "id": "required-strict-out-of-range-reasoning",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 3650
+    },
+    {
+      "id": "named-other-function-fits-reasoning",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2244
+    },
+    {
+      "id": "sampled-required-no-tool-wanted",
+      "group": "tool_choice_forced",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 50400
+    },
+    {
+      "id": "sampled-named",
+      "group": "tool_choice_forced",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 49136
+    },
+    {
+      "id": "sampled-required-strict",
+      "group": "tool_choice_forced",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 77296
+    },
+    {
+      "id": "auto-call-needed",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 3880
+    },
+    {
+      "id": "auto-no-call",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 505
+    },
+    {
+      "id": "auto-system-prompt",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 3485
+    },
+    {
+      "id": "auto-no-parameters",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1985
+    },
+    {
+      "id": "auto-parallel",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 7822
+    },
+    {
+      "id": "auto-parallel-false",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 4550
+    },
+    {
+      "id": "auto-round-trip",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2562
+    },
+    {
+      "id": "auto-round-trip-parallel",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 18241
+    },
+    {
+      "id": "auto-history-next-call",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2907
+    },
+    {
+      "id": "auto-args-nested",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 13238
+    },
+    {
+      "id": "auto-args-enum",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 3453
+    },
+    {
+      "id": "auto-args-non-ascii",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 7375
+    },
+    {
+      "id": "auto-32-definitions",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 11384
+    },
+    {
+      "id": "auto-32-definitions-no-call",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 4919
+    },
+    {
+      "id": "auto-stream-call",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2242
+    },
+    {
+      "id": "auto-stream-parallel",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 10379
+    },
+    {
+      "id": "auto-stream-no-call",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 466
+    },
+    {
+      "id": "none-tool-wanted",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 4222
+    },
+    {
+      "id": "none-with-history",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2243
+    },
+    {
+      "id": "none-stream",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 3484
+    },
+    {
+      "id": "none-after-tool-result",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2637
+    },
+    {
+      "id": "none-system-prompt",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2570
+    },
+    {
+      "id": "none-32-definitions",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 11010
+    },
+    {
+      "id": "auto-call-needed-reasoning",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2440
+    },
+    {
+      "id": "auto-no-call-reasoning",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 384
+    },
+    {
+      "id": "auto-parallel-false-reasoning",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 13047
+    },
+    {
+      "id": "auto-stream-call-reasoning",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 3097
+    },
+    {
+      "id": "none-reasoning",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 4600
+    },
+    {
+      "id": "sampled-auto-call-needed",
+      "group": "tools",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 59875
+    },
+    {
+      "id": "sampled-auto-no-call",
+      "group": "tools",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 18234
+    },
+    {
+      "id": "sampled-auto-parallel-false",
+      "group": "tools",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 191879
+    },
+    {
+      "id": "sampled-auto-args-nested",
+      "group": "tools",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 49759
+    },
+    {
+      "id": "sampled-none",
+      "group": "tools",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 11555
+    },
+    {
+      "id": "sampled-none-with-history",
+      "group": "tools",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 6432
+    }
+  ]
+}

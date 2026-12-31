@@ -1,0 +1,1575 @@
+{
+  "schema_version": 1,
+  "suite_version": 4,
+  "cases_sha256": "58353fbc854c93a1da62236a949b5ba2e148ed3cdc23f0aceb5d1ea2216874a1",
+  "model": "mistral-small-24b-instruct-2501",
+  "quant": "Q4_K_M",
+  "model_sha256": "d1a6d049f09730c3f8ba26cf6b0b60c89790b5fdafa9a59c819acdfe93fffd1b",
+  "runtime_build_id": "llamacpp-b13368-1",
+  "lane": "darwin-arm64-metal",
+  "target": "llama-server",
+  "started_at": "2026-12-31T21:57:39Z",
+  "finished_at": "2026-12-31T22:18:06Z",
+  "platform": {
+    "os": "darwin",
+    "arch": "arm64"
+  },
+  "sampling": {
+    "temperature": 0.7,
+    "repeats": 20,
+    "min_pass_rate": 0.95
+  },
+  "preflight": {
+    "call_open_token": "[TOOL_CALLS]",
+    "call_open_token_id": 9,
+    "family": "mistral-small",
+    "llama_server_build_info": "b1-7b923e6",
+    "mirrors_flockd": true,
+    "model_file": "Mistral-Small-24B-Instruct-2501-Q4_K_M.gguf",
+    "template_renders_tool_calls": false
+  },
+  "groups": {
+    "structured_output": {
+      "passed": true,
+      "cases": 24,
+      "failed_cases": []
+    },
+    "tool_choice_forced": {
+      "passed": false,
+      "cases": 27,
+      "failed_cases": [
+        "named-with-history"
+      ]
+    },
+    "tools": {
+      "passed": false,
+      "cases": 34,
+      "failed_cases": [
+        "auto-call-needed",
+        "auto-system-prompt",
+        "auto-no-parameters",
+        "auto-parallel",
+        "auto-parallel-false",
+        "auto-round-trip",
+        "auto-round-trip-parallel",
+        "auto-history-next-call",
+        "auto-args-nested",
+        "auto-args-enum",
+        "auto-args-non-ascii",
+        "auto-32-definitions",
+        "auto-stream-call",
+        "auto-stream-parallel",
+        "none-with-history",
+        "none-after-tool-result",
+        "auto-call-needed-reasoning",
+        "auto-parallel-false-reasoning",
+        "auto-stream-call-reasoning",
+        "sampled-auto-call-needed",
+        "sampled-auto-parallel-false",
+        "sampled-auto-args-nested",
+        "sampled-none-with-history"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "json-object",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2406
+    },
+    {
+      "id": "json-object-unprompted",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1407
+    },
+    {
+      "id": "schema-flat",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2722
+    },
+    {
+      "id": "schema-nested-array-bounds",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 5844
+    },
+    {
+      "id": "schema-enum-const-nullable",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2876
+    },
+    {
+      "id": "schema-defs-ref",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 3200
+    },
+    {
+      "id": "schema-recursive-ref",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 3366
+    },
+    {
+      "id": "schema-any-of",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 3785
+    },
+    {
+      "id": "schema-one-of",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 3717
+    },
+    {
+      "id": "schema-all-of",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 5361
+    },
+    {
+      "id": "schema-pattern",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 2673
+    },
+    {
+      "id": "schema-format-date",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 3196
+    },
+    {
+      "id": "schema-integer-range",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1092
+    },
+    {
+      "id": "schema-string-lengths",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1284
+    },
+    {
+      "id": "schema-top-level-array",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 4054
+    },
+    {
+      "id": "schema-non-ascii",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1918
+    },
+    {
+      "id": "schema-system-prompt",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1863
+    },
+    {
+      "id": "schema-stream",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 3625
+    },
+    {
+      "id": "json-object-stream",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1688
+    },
+    {
+      "id": "schema-flat-reasoning",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1718
+    },
+    {
+      "id": "json-object-reasoning",
+      "group": "structured_output",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1691
+    },
+    {
+      "id": "sampled-schema-flat",
+      "group": "structured_output",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 36277
+    },
+    {
+      "id": "sampled-schema-nested",
+      "group": "structured_output",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 90678
+    },
+    {
+      "id": "sampled-json-object",
+      "group": "structured_output",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 33266
+    },
+    {
+      "id": "required-no-tool-wanted",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1851
+    },
+    {
+      "id": "required-tool-wanted",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1199
+    },
+    {
+      "id": "required-parallel",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 4690
+    },
+    {
+      "id": "required-parallel-false",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1803
+    },
+    {
+      "id": "required-system-prompt",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1891
+    },
+    {
+      "id": "required-strict-out-of-range",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 3891
+    },
+    {
+      "id": "required-args-nested",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 8450
+    },
+    {
+      "id": "required-args-non-ascii",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 5044
+    },
+    {
+      "id": "required-no-parameters",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1358
+    },
+    {
+      "id": "required-32-definitions",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 9706
+    },
+    {
+      "id": "required-stream",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1170
+    },
+    {
+      "id": "named-other-function-fits",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1345
+    },
+    {
+      "id": "named-no-tool-wanted",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1405
+    },
+    {
+      "id": "named-many-wanted",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1307
+    },
+    {
+      "id": "named-32-definitions",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 3606
+    },
+    {
+      "id": "named-with-history",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 3,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "HTTP 400: {\"error\":{\"code\":400,\"message\":\"Unable to generate parser for this template. Automatic parser generation failed: \\n------------\\nWhile executing CallExpression at line 1, column 334 in source:\\n...eos_token }}{% else %}{{ raise_exception('O…"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "named-stream",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1055
+    },
+    {
+      "id": "required-no-tool-wanted-default-effort",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1428
+    },
+    {
+      "id": "required-strict-out-of-range-default-effort",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1639
+    },
+    {
+      "id": "named-other-function-fits-default-effort",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1108
+    },
+    {
+      "id": "required-stream-default-effort",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1123
+    },
+    {
+      "id": "required-no-tool-wanted-reasoning",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1136
+    },
+    {
+      "id": "required-strict-out-of-range-reasoning",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1637
+    },
+    {
+      "id": "named-other-function-fits-reasoning",
+      "group": "tool_choice_forced",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1149
+    },
+    {
+      "id": "sampled-required-no-tool-wanted",
+      "group": "tool_choice_forced",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 29609
+    },
+    {
+      "id": "sampled-named",
+      "group": "tool_choice_forced",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 23036
+    },
+    {
+      "id": "sampled-required-strict",
+      "group": "tool_choice_forced",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 45584
+    },
+    {
+      "id": "auto-call-needed",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 7329,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time or up-to-date information. To find the current weather in Paris, I recommend checking a reliable weather website or application. He…)",
+            "get_weather was not called, so its argument /city could not be checked"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-no-call",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 998
+    },
+    {
+      "id": "auto-system-prompt",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 1900,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (To find the current time in Tokyo, I will use a reliable time zone database. Please hold on for a moment while I retrieve this information for you.)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-no-parameters",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 7299,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm here to help, but I don't have the ability to sign you out or manage user sessions. If you're using a specific platform or service, you'll need to follow their instructions to sign out. Here are some general steps for common platforms: …)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-parallel",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 12022,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 2 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time capabilities to provide current weather updates or the exact local time. However, I can tell you how to find this information: 1. *…)",
+            "get_weather was not called (called: nothing)",
+            "get_time was not called (called: nothing)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-parallel-false",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 12047,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time capabilities to provide current weather updates or the exact local time. However, I can tell you how to find this information: 1. *…)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-round-trip",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 4243,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm unable to provide real-time data, including current temperatures. To find the current temperature in Paris, you can check a reliable weather website or application. Some popular options include: - The Weather Channel - AccuWeather - Wea…)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-round-trip-parallel",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 12458,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 2 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time capabilities to provide current weather updates or the exact local time. However, I can tell you how to find this information: 1. *…)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-history-next-call",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 0,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "HTTP 400: {\"error\":{\"code\":400,\"message\":\"Unable to generate parser for this template. Automatic parser generation failed: \\n------------\\nWhile executing CallExpression at line 1, column 334 in source:\\n...eos_token }}{% else %}{{ raise_exception('O…"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-args-nested",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 12871,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (Sure, here is a sample order for Dana Reyes: --- **Order Details** **Customer Information:** - Name: Dana Reyes - Email: dana.reyes@example.com **Order Items:** 1. SKU: AB-1234 - Quantity: 2 2. SKU: ZX-9000 - Quantity: 1 **Order Priority:**…)",
+            "create_order was not called, so its argument /priority could not be checked",
+            "create_order was not called, so its argument /items/1/sku could not be checked"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-args-enum",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 3980,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time or up-to-date information. To find the current weather in Chicago, I recommend checking a reliable weather website or application. …)",
+            "get_weather was not called, so its argument /unit could not be checked"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-args-non-ascii",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 4680,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (Sure, here is the note titled \"Zoë's café — 東京\" with the specified text and tags: --- **Title:** Zoë's café — 東京 **Text:** Réserver une table pour 20 h, s'il vous plaît. ありがとう! **Tags:** - voyage - 日本 --- You can save this note in your pref…)",
+            "save_note was not called, so its argument /title could not be checked",
+            "save_note was not called, so its argument /text could not be checked",
+            "save_note was not called, so its argument /tags could not be checked"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-32-definitions",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 6331,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it has been trained on up until 2021, and I don't have real-time or personal access to databases or systems where order information like \"ZX-4471\" would be stored. Therefore, I can't provide…)",
+            "lookup_order was not called, so its argument /order_id could not be checked"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-32-definitions-no-call",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 904
+    },
+    {
+      "id": "auto-stream-call",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 7332,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time or up-to-date information. To find the current weather in Paris, I recommend checking a reliable weather website or application. He…)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-stream-parallel",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 12046,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 2 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time capabilities to provide current weather updates or the exact local time. However, I can tell you how to find this information: 1. *…)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-stream-no-call",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 847
+    },
+    {
+      "id": "none-tool-wanted",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1961
+    },
+    {
+      "id": "none-with-history",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 0,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "HTTP 0: the template does not render tool calls without `tools` (/props chat_template_caps); flockd's prose rewrite of earlier calls is not mirrored by this target"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "none-stream",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1403
+    },
+    {
+      "id": "none-after-tool-result",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 0,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "HTTP 0: the template does not render tool calls without `tools` (/props chat_template_caps); flockd's prose rewrite of earlier calls is not mirrored by this target"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "none-system-prompt",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 977
+    },
+    {
+      "id": "none-32-definitions",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 9768
+    },
+    {
+      "id": "auto-call-needed-reasoning",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 7481,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time or up-to-date information. To find the current weather in Paris, I recommend checking a reliable weather website or application. He…)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-no-call-reasoning",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 920
+    },
+    {
+      "id": "auto-parallel-false-reasoning",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 12613,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time capabilities to provide current weather updates or the exact local time. However, I can tell you how to find this information: 1. *…)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-stream-call-reasoning",
+      "group": "tools",
+      "kind": "structural",
+      "passed": false,
+      "runs": 1,
+      "passes": 0,
+      "duration_ms": 8227,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time or up-to-date information. To find the current weather in Paris, I recommend checking a reliable weather website or application. He…)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "none-reasoning",
+      "group": "tools",
+      "kind": "structural",
+      "passed": true,
+      "runs": 1,
+      "passes": 1,
+      "duration_ms": 1620
+    },
+    {
+      "id": "sampled-auto-call-needed",
+      "group": "tools",
+      "kind": "sampled",
+      "passed": false,
+      "runs": 20,
+      "passes": 0,
+      "duration_ms": 129109,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time or up-to-date information. To find the current weather in Paris, I recommend checking a reliable weather website or application. He…)"
+          ]
+        },
+        {
+          "seed": 2,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm unable to provide real-time information, including current weather updates. To find out the weather in Paris right now, you can check a reliable weather website or application, such as: - The Weather Channel - AccuWeather - Weather.com …)"
+          ]
+        },
+        {
+          "seed": 3,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time or up-to-date information. To find out the current weather in Paris, I recommend checking a reliable weather website or application…)"
+          ]
+        },
+        {
+          "seed": 4,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm unable to provide real-time information, including current weather updates. To find out the current weather in Paris, I recommend checking a reliable weather website or application, such as the Weather Channel, AccuWeather, or the Météo…)"
+          ]
+        },
+        {
+          "seed": 5,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it has been trained on up until 2021, so I don't have real-time or up-to-date information. To find out the current weather in Paris, I recommend checking a reliable weather website or applic…)"
+          ]
+        },
+        {
+          "seed": 6,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time or up-to-date information. To find out the current weather in Paris, I recommend checking a reliable weather website or application…)"
+          ]
+        },
+        {
+          "seed": 7,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm sorry, but I don't have real-time capabilities to provide current weather information. To find out the weather in Paris right now, I recommend checking a reliable weather website or application, such as the Weather Channel, AccuWeather,…)"
+          ]
+        },
+        {
+          "seed": 8,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time or up-to-date information. To find out the current weather in Paris, I recommend checking a reliable weather website or application…)"
+          ]
+        },
+        {
+          "seed": 9,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time or up-to-date information. To find out the current weather in Paris, I recommend checking a reliable weather website or application…)"
+          ]
+        },
+        {
+          "seed": 10,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it has been trained on up until 2021, so I don't have real-time or up-to-date information. To find the current weather in Paris, I recommend checking a reliable weather website or applicatio…)"
+          ]
+        },
+        {
+          "seed": 11,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time or up-to-date information. To find the current weather in Paris, I recommend checking a reliable weather website or application. So…)"
+          ]
+        },
+        {
+          "seed": 12,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it has been trained on up until 2021, so I don't have real-time or up-to-date information. To find the current weather in Paris, I recommend checking a reliable weather website or applicatio…)"
+          ]
+        },
+        {
+          "seed": 13,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm unable to provide real-time information, including current weather conditions. To find out the weather in Paris right now, I recommend checking a reliable weather website or application, such as the Weather Channel, AccuWeather, or the …)"
+          ]
+        },
+        {
+          "seed": 14,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time or up-to-date information. To find out the current weather in Paris, I recommend checking a reliable weather website or application…)"
+          ]
+        },
+        {
+          "seed": 15,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time or up-to-date information. To find the current weather in Paris, I recommend checking a reliable weather website or application. He…)"
+          ]
+        },
+        {
+          "seed": 16,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time or up-to-date information. To find out the current weather in Paris, I recommend checking a reliable weather website or application…)"
+          ]
+        },
+        {
+          "seed": 17,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm unable to provide real-time information, including current weather updates. To find out the weather in Paris right now, you can check a reliable weather website or application, such as The Weather Channel, AccuWeather, or the local mete…)"
+          ]
+        },
+        {
+          "seed": 18,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time or up-to-date information. To find the current weather in Paris, I recommend checking a reliable weather website or application. He…)"
+          ]
+        },
+        {
+          "seed": 19,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm unable to provide real-time information such as current weather conditions. To find out the weather in Paris right now, you can check a reliable weather website or application, such as the Weather Channel, AccuWeather, or a local news s…)"
+          ]
+        },
+        {
+          "seed": 20,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm unable to provide real-time information, including current weather updates. To find out the weather in Paris right now, you can check a reliable weather website or application, such as the Weather Channel, AccuWeather, or your local wea…)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sampled-auto-no-call",
+      "group": "tools",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 29554
+    },
+    {
+      "id": "sampled-auto-parallel-false",
+      "group": "tools",
+      "kind": "sampled",
+      "passed": false,
+      "runs": 20,
+      "passes": 0,
+      "duration_ms": 258860,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I don't have real-time capabilities to provide current weather conditions or the exact local time. However, I can give you some general information on how to find this data: ### Paris, France: - **Local Time:** Paris is in the Central Europ…)"
+          ]
+        },
+        {
+          "seed": 2,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I don't have real-time data access, so I can't provide the current weather or local time for Paris or Tokyo. However, I can tell you how to find this information: 1. **Local Time:** - Paris: You can find the current local time in Paris by l…)"
+          ]
+        },
+        {
+          "seed": 3,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time capabilities to provide current weather updates or the exact local time. However, I can tell you how to find this information: ### …)"
+          ]
+        },
+        {
+          "seed": 4,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm unable to provide real-time information as my knowledge cutoff is 2023 and I don't have access to the internet. To find the current weather and local time in Paris and Tokyo, you can check reliable sources such as: 1. **Weather**: - Web…)"
+          ]
+        },
+        {
+          "seed": 5,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an AI and my knowledge cutoff is 2023, so I can't provide real-time weather updates or the exact local time as of this moment. However, I can give you an idea of how to find this information and some general time zone details. ### Paris…)"
+          ]
+        },
+        {
+          "seed": 6,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time capabilities to provide current weather updates or the exact local time. However, I can tell you how to find this information: ### …)"
+          ]
+        },
+        {
+          "seed": 7,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm unable to provide real-time data, including current weather conditions or local times, as my knowledge cutoff is 2023 and I don't have the capability to access the internet. However, I can guide you on how to find this information: ### …)"
+          ]
+        },
+        {
+          "seed": 8,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time capabilities to provide current weather updates or the exact local time. However, I can tell you how to find this information: ### …)"
+          ]
+        },
+        {
+          "seed": 9,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time capabilities to provide current weather updates or the exact local time. However, I can give you some general information: ### Pari…)"
+          ]
+        },
+        {
+          "seed": 10,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time capabilities to provide current weather updates or the exact local time. However, I can tell you how to find this information: ### …)"
+          ]
+        },
+        {
+          "seed": 11,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time capabilities to provide current weather updates or the exact local time. However, I can give you general information on how to find…)"
+          ]
+        },
+        {
+          "seed": 12,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it has been trained on up until 2021, so I don't have real-time capabilities to provide current weather updates or the exact local time. However, I can tell you how to find this information:…)"
+          ]
+        },
+        {
+          "seed": 13,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm unable to provide real-time information, including current weather conditions and local times, as my knowledge cutoff is 2023 and I don't have access to the internet. However, I can give you a general idea of how to find this informatio…)"
+          ]
+        },
+        {
+          "seed": 14,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time capabilities to provide current weather or local time information. To get the current weather and local time in Paris and Tokyo, I …)"
+          ]
+        },
+        {
+          "seed": 15,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time capabilities to provide current weather updates or the exact local time. However, I can tell you how to find this information: 1. *…)"
+          ]
+        },
+        {
+          "seed": 16,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time capabilities to provide current weather or local time information. To get the most accurate and up-to-date information, I recommend…)"
+          ]
+        },
+        {
+          "seed": 17,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm unable to provide real-time data, including current weather conditions and local times, as my knowledge cutoff is 2023 and I don't have access to the internet. However, I can tell you how to find this information: 1. **Local Time**: - *…)"
+          ]
+        },
+        {
+          "seed": 18,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time capabilities to provide current weather updates or local times. To get the most accurate and up-to-date information, I recommend ch…)"
+          ]
+        },
+        {
+          "seed": 19,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I'm an assistant that operates solely on the data it was trained on up until 2021, so I don't have real-time capabilities to provide current weather updates or the exact local time. However, I can tell you how to find this information: ### …)"
+          ]
+        },
+        {
+          "seed": 20,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (I don't have real-time capabilities to provide current weather updates or local times. However, I can guide you on how to find this information: ### Local Time: 1. **Paris, France**: - Paris is in the Central European Time (CET) zone, which…)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sampled-auto-args-nested",
+      "group": "tools",
+      "kind": "sampled",
+      "passed": false,
+      "runs": 20,
+      "passes": 0,
+      "duration_ms": 242935,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (To create an order for Dana Reyes with the specified details, you can use the following format. This order includes two items of SKU AB-1234 and one item of SKU ZX-9000, with high priority and a note that it is a gift. --- **Order Details**…)"
+          ]
+        },
+        {
+          "seed": 2,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (Sure, here is a sample order for Dana Reyes: --- **Order Confirmation** **Order Number:** ORD-20231005-1234 **Customer Information:** - Name: Dana Reyes - Email: dana.reyes@example.com **Order Details:** - **Item 1:** SKU AB-1234 - Quantity…)"
+          ]
+        },
+        {
+          "seed": 3,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (Sure, here is a sample order for Dana Reyes: --- **Order Details:** **Order Number:** ORD-2023-10-05-001 **Customer Name:** Dana Reyes **Customer Email:** dana.reyes@example.com **Order Date:** October 5, 2023 **Priority:** High **Special I…)"
+          ]
+        },
+        {
+          "seed": 4,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (**Order Confirmation** **Order ID:** ORD-20231005-001 **Customer Information:** - Name: Dana Reyes - Email: dana.reyes@example.com **Order Details:** - **Item 1:** - SKU: AB-1234 - Quantity: 2 - Description: [Insert Description Here] - Pric…)"
+          ]
+        },
+        {
+          "seed": 5,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (Sure, here's a sample order for Dana Reyes: --- **Order Details** **Customer Information:** - Name: Dana Reyes - Email: dana.reyes@example.com **Order Summary:** - **SKU AB-1234:** Quantity: 2 - **SKU ZX-9000:** Quantity: 1 **Order Priority…)"
+          ]
+        },
+        {
+          "seed": 6,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (Here is a formal order for Dana Reyes: --- **Order Confirmation** **Order Details:** - **Customer Name:** Dana Reyes - **Email:** dana.reyes@example.com - **Order Date:** [Insert Current Date] - **Priority:** High - **Order Type:** Gift **I…)"
+          ]
+        },
+        {
+          "seed": 7,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (Sure, here is a sample order for Dana Reyes: --- **Order Confirmation** **Order Date:** [Insert Date] **Order Number:** [Insert Order Number] **Customer Information:** - **Name:** Dana Reyes - **Email:** dana.reyes@example.com **Order Detai…)"
+          ]
+        },
+        {
+          "seed": 8,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (Sure, here is a sample order for Dana Reyes: --- **Order Details** **Customer Information:** - Name: Dana Reyes - Email: dana.reyes@example.com **Order Summary:** - **SKU AB-1234:** Quantity: 2 - **SKU ZX-9000:** Quantity: 1 **Order Priorit…)"
+          ]
+        },
+        {
+          "seed": 9,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (Sure, here is a formatted order for Dana Reyes: --- **Order Details** **Customer Information:** - Name: Dana Reyes - Email: dana.reyes@example.com **Order Items:** 1. SKU: AB-1234 - Quantity: 2 2. SKU: ZX-9000 - Quantity: 1 **Order Priority…)"
+          ]
+        },
+        {
+          "seed": 10,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (Sure, here is a sample order for Dana Reyes: --- **Order Details** **Customer Information:** - Name: Dana Reyes - Email: dana.reyes@example.com **Order Summary:** - **SKU AB-1234**: Quantity - 2 - **SKU ZX-9000**: Quantity - 1 **Order Prior…)"
+          ]
+        },
+        {
+          "seed": 11,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (Sure, here is a sample order form for Dana Reyes: --- **Order Details:** **Customer Information:** - Name: Dana Reyes - Email: dana.reyes@example.com **Order Items:** 1. SKU: AB-1234 - Quantity: 2 - Description: [Insert description of item …)"
+          ]
+        },
+        {
+          "seed": 12,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (Sure, here is a sample order for Dana Reyes: --- **Order Details** **Customer Information:** - Name: Dana Reyes - Email: dana.reyes@example.com **Order Summary:** - High Priority: Yes - Gift: Yes **Items Ordered:** 1. SKU: AB-1234 - Quantit…)"
+          ]
+        },
+        {
+          "seed": 13,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (Certainly! Below is a sample order form for Dana Reyes, including the specified details: --- **Order Confirmation** **Order Date:** [Insert Date] **Customer Information:** - **Name:** Dana Reyes - **Email:** dana.reyes@example.com **Order D…)"
+          ]
+        },
+        {
+          "seed": 14,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (Here is a formal order for Dana Reyes: --- **Order Details** **Customer Information:** - **Name:** Dana Reyes - **Email:** dana.reyes@example.com **Order Summary:** | SKU | Quantity | Item Description | |-------|----------|-----------------…)"
+          ]
+        },
+        {
+          "seed": 15,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (**Order Details** **Customer Information:** - Name: Dana Reyes - Email: dana.reyes@example.com **Order Summary:** - SKU AB-1234: Quantity - 2 - SKU ZX-9000: Quantity - 1 **Order Priority:** High **Special Instructions:** - This order is a g…)"
+          ]
+        },
+        {
+          "seed": 16,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (Sure, here is a sample order form for Dana Reyes: --- **Order Details** **Customer Information:** - Name: Dana Reyes - Email: dana.reyes@example.com **Order Items:** 1. **SKU: AB-1234** - Quantity: 2 2. **SKU: ZX-9000** - Quantity: 1 **Orde…)"
+          ]
+        },
+        {
+          "seed": 17,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (Sure, here is a sample order for Dana Reyes: --- **Order Details** **Customer Information:** - Name: Dana Reyes - Email: dana.reyes@example.com **Order Items:** 1. SKU: AB-1234 - Quantity: 2 2. SKU: ZX-9000 - Quantity: 1 **Special Instructi…)"
+          ]
+        },
+        {
+          "seed": 18,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (Sure, here is a sample order for Dana Reyes: --- **Order Confirmation** **Order Details:** - **Customer Name:** Dana Reyes - **Email:** dana.reyes@example.com - **Order Date:** [Current Date] - **Order Priority:** High - **Order Type:** Gif…)"
+          ]
+        },
+        {
+          "seed": 19,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (Sure, here is a sample order for Dana Reyes: --- **Order Details** **Customer Information:** - Name: Dana Reyes - Email: dana.reyes@example.com **Order Items:** 1. SKU: AB-1234 - Quantity: 2 2. SKU: ZX-9000 - Quantity: 1 **Order Priority:**…)"
+          ]
+        },
+        {
+          "seed": 20,
+          "reasons": [
+            "finish_reason is \"stop\", expected \"tool_calls\"",
+            "0 call(s), expected at least 1 (**Order Form** **Order Details:** - **Customer Name:** Dana Reyes - **Email:** dana.reyes@example.com - **Order Priority:** High - **Order Type:** Gift **Order Items:** | SKU | Item Description | Quantity | |-------|-------------------|----…)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sampled-none",
+      "group": "tools",
+      "kind": "sampled",
+      "passed": true,
+      "runs": 20,
+      "passes": 20,
+      "duration_ms": 37440
+    },
+    {
+      "id": "sampled-none-with-history",
+      "group": "tools",
+      "kind": "sampled",
+      "passed": false,
+      "runs": 20,
+      "passes": 0,
+      "duration_ms": 0,
+      "failures": [
+        {
+          "seed": 1,
+          "reasons": [
+            "HTTP 0: the template does not render tool calls without `tools` (/props chat_template_caps); flockd's prose rewrite of earlier calls is not mirrored by this target"
+          ]
+        },
+        {
+          "seed": 2,
+          "reasons": [
+            "HTTP 0: the template does not render tool calls without `tools` (/props chat_template_caps); flockd's prose rewrite of earlier calls is not mirrored by this target"
+          ]
+        },
+        {
+          "seed": 3,
+          "reasons": [
+            "HTTP 0: the template does not render tool calls without `tools` (/props chat_template_caps); flockd's prose rewrite of earlier calls is not mirrored by this target"
+          ]
+        },
+        {
+          "seed": 4,
+          "reasons": [
+            "HTTP 0: the template does not render tool calls without `tools` (/props chat_template_caps); flockd's prose rewrite of earlier calls is not mirrored by this target"
+          ]
+        },
+        {
+          "seed": 5,
+          "reasons": [
+            "HTTP 0: the template does not render tool calls without `tools` (/props chat_template_caps); flockd's prose rewrite of earlier calls is not mirrored by this target"
+          ]
+        },
+        {
+          "seed": 6,
+          "reasons": [
+            "HTTP 0: the template does not render tool calls without `tools` (/props chat_template_caps); flockd's prose rewrite of earlier calls is not mirrored by this target"
+          ]
+        },
+        {
+          "seed": 7,
+          "reasons": [
+            "HTTP 0: the template does not render tool calls without `tools` (/props chat_template_caps); flockd's prose rewrite of earlier calls is not mirrored by this target"
+          ]
+        },
+        {
+          "seed": 8,
+          "reasons": [
+            "HTTP 0: the template does not render tool calls without `tools` (/props chat_template_caps); flockd's prose rewrite of earlier calls is not mirrored by this target"
+          ]
+        },
+        {
+          "seed": 9,
+          "reasons": [
+            "HTTP 0: the template does not render tool calls without `tools` (/props chat_template_caps); flockd's prose rewrite of earlier calls is not mirrored by this target"
+          ]
+        },
+        {
+          "seed": 10,
+          "reasons": [
+            "HTTP 0: the template does not render tool calls without `tools` (/props chat_template_caps); flockd's prose rewrite of earlier calls is not mirrored by this target"
+          ]
+        },
+        {
+          "seed": 11,
+          "reasons": [
+            "HTTP 0: the template does not render tool calls without `tools` (/props chat_template_caps); flockd's prose rewrite of earlier calls is not mirrored by this target"
+          ]
+        },
+        {
+          "seed": 12,
+          "reasons": [
+            "HTTP 0: the template does not render tool calls without `tools` (/props chat_template_caps); flockd's prose rewrite of earlier calls is not mirrored by this target"
+          ]
+        },
+        {
+          "seed": 13,
+          "reasons": [
+            "HTTP 0: the template does not render tool calls without `tools` (/props chat_template_caps); flockd's prose rewrite of earlier calls is not mirrored by this target"
+          ]
+        },
+        {
+          "seed": 14,
+          "reasons": [
+            "HTTP 0: the template does not render tool calls without `tools` (/props chat_template_caps); flockd's prose rewrite of earlier calls is not mirrored by this target"
+          ]
+        },
+        {
+          "seed": 15,
+          "reasons": [
+            "HTTP 0: the template does not render tool calls without `tools` (/props chat_template_caps); flockd's prose rewrite of earlier calls is not mirrored by this target"
+          ]
+        },
+        {
+          "seed": 16,
+          "reasons": [
+            "HTTP 0: the template does not render tool calls without `tools` (/props chat_template_caps); flockd's prose rewrite of earlier calls is not mirrored by this target"
+          ]
+        },
+        {
+          "seed": 17,
+          "reasons": [
+            "HTTP 0: the template does not render tool calls without `tools` (/props chat_template_caps); flockd's prose rewrite of earlier calls is not mirrored by this target"
+          ]
+        },
+        {
+          "seed": 18,
+          "reasons": [
+            "HTTP 0: the template does not render tool calls without `tools` (/props chat_template_caps); flockd's prose rewrite of earlier calls is not mirrored by this target"
+          ]
+        },
+        {
+          "seed": 19,
+          "reasons": [
+            "HTTP 0: the template does not render tool calls without `tools` (/props chat_template_caps); flockd's prose rewrite of earlier calls is not mirrored by this target"
+          ]
+        },
+        {
+          "seed": 20,
+          "reasons": [
+            "HTTP 0: the template does not render tool calls without `tools` (/props chat_template_caps); flockd's prose rewrite of earlier calls is not mirrored by this target"
+          ]
+        }
+      ]
+    }
+  ]
+}

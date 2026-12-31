@@ -7,7 +7,7 @@
 # added, removed, or made stricter). Every report from an older version
 # then certifies nothing, and the flags it carried fail validation until
 # the suite is rerun. Rewording a `covers` line does not need a bump.
-suite_version: 3
+suite_version: 4
 #   2 (2026-12-31): `tool_choice: none` is built as flockd PR 84 builds it (no
 #     `tools`, definitions as system text, opener and closer forbidden,
 #     spelled-out markers stripped) and checked as its live test checks it;
@@ -18,6 +18,10 @@ suite_version: 3
 #     reasoning cases ask for effort "low" explicitly, with a 4000-token
 #     cap; four cases that name no effort added, and the sampled forced
 #     cases name none.
+#   4 (2026-12-31): the llama-server target keeps only the first call when
+#     `parallel_tool_calls` is false under auto, as a node does (flockd
+#     toolShaper.one). Version 3 judged the runtime's raw answer there and
+#     failed models for calls a customer never receives.
 
 # The runtime build the catalog's flags are certified on: the one nodes
 # run. A new build resets certification, as it resets fingerprint
