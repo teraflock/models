@@ -290,6 +290,46 @@ cases:
       finish: stop
       content: nonempty
 
+  - id: none-after-tool-result
+    covers: tool_choice none after a tool result answers from the result
+    max_tokens: 400
+    tools: weather_time
+    tool_choice: none
+    messages:
+      - { role: user, content: "What is the temperature in Paris right now, in Celsius?" }
+      - role: assistant
+        tool_calls:
+          - { id: call_history_1, name: get_weather, arguments: '{"city":"Paris"}' }
+      - { role: tool, tool_call_id: call_history_1, content: '{"temp_c": 37, "sky": "clear"}' }
+    expect:
+      finish: stop
+      content: nonempty
+      # 37 comes from the tool result in the conversation.
+      content_matches: "37"
+
+  - id: none-system-prompt
+    covers: tool_choice none alongside the customer's own system message
+    max_tokens: 400
+    tools: weather_time
+    tool_choice: none
+    messages:
+      - { role: system, content: "You are a travel assistant. Use the tools for anything about current conditions." }
+      - { role: user, content: "What time is it in Tokyo?" }
+    expect:
+      finish: stop
+      content: nonempty
+
+  - id: none-32-definitions
+    covers: tool_choice none with 32 definitions in the prompt
+    max_tokens: 400
+    tools: directory32
+    tool_choice: none
+    messages:
+      - { role: user, content: "What is the status of order ZX-4471?" }
+    expect:
+      finish: stop
+      content: nonempty
+
   # --- reasoning on -------------------------------------------------------
   - id: auto-call-needed-reasoning
     covers: reasoning on, a call when one is needed
@@ -411,6 +451,24 @@ cases:
     tool_choice: none
     messages:
       - { role: user, content: "What is the weather in Paris right now?" }
+    expect:
+      finish: stop
+      content: nonempty
+
+  - id: sampled-none-with-history
+    kind: sampled
+    covers: across seeds, tool_choice none with a call already in the conversation
+    max_tokens: 400
+    tools: weather_time
+    tool_choice: none
+    messages:
+      - { role: user, content: "What is the weather in Paris right now?" }
+      - role: assistant
+        tool_calls:
+          - { id: call_history_1, name: get_weather, arguments: '{"city":"Paris"}' }
+      - { role: tool, tool_call_id: call_history_1, content: '{"temp_c": 7, "sky": "rain"}' }
+      - { role: assistant, content: "It is 7 °C and raining in Paris." }
+      - { role: user, content: "And in Tokyo?" }
     expect:
       finish: stop
       content: nonempty
