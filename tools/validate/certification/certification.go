@@ -488,6 +488,9 @@ func (s *Store) groupVerdict(group, model, quant, sha string) (bool, string) {
 		if why := s.reportCertifies(r, group, want, sha); why != "" {
 			return false, fmt.Sprintf("%s: %s", path, why)
 		}
+		if why := nodeWouldOffer(r); why != "" {
+			return false, fmt.Sprintf("%s: %s", path, why)
+		}
 	}
 	return true, ""
 }
@@ -597,4 +600,30 @@ func relTo(root, path string) string {
 		return rel
 	}
 	return path
+}
+
+// nodeWouldOffer says why a node would not offer this model's tool calling
+// or structured output to the mesh, or "" when it would. flockd offers
+// both, or neither: only for a chat model whose template renders tool
+// calls and has a call-opening token it can forbid
+// (internal/runtime/llamacpp/tools.go, ServesTools), and the coordinator
+// routes a request with tools or a response_format only to such a node.
+// So a model can pass every structured-output case against the runtime
+// and still be a flag no customer could use (llama-3.2 and mistral-small,
+// 2026-12-31).
+//
+// Only a llama-server report can be judged this way: its preflight is the
+// suite's own reading of the template. A report made through a flockd
+// (target openai) already went through the node's own gate.
+func nodeWouldOffer(r *LoadedReport) string {
+	if r.Target != "llama-server" {
+		return ""
+	}
+	if _, ok := r.Preflight["call_open_token_id"]; !ok {
+		return "a node would not offer this model to the mesh for tools or structured output: its template family has no call-opening token the node can forbid"
+	}
+	if renders, _ := r.Preflight["template_renders_tool_calls"].(bool); !renders {
+		return "a node would not offer this model to the mesh for tools or structured output: its chat template does not render tool calls"
+	}
+	return ""
 }

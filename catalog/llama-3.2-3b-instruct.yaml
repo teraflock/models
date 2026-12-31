@@ -24,10 +24,6 @@ payout_share: 0.40 # share of the charge paid to the node
 source_repo: https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF
 quants:
   - quant: Q4_K_M
-    capabilities: # set by `certify apply` from certification/reports, never by hand
-      tools: false
-      tool_choice_forced: false
-      structured_output: true
     artifact_url: https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF/resolve/5ab33fa94d1d04e903623ae72c95d1696f09f9e8/Llama-3.2-3B-Instruct-Q4_K_M.gguf
     sha256: 6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff
     size_bytes: 2019377696

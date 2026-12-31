@@ -55,6 +55,7 @@ func passing(lane string) Report {
 	return Report{
 		SchemaVersion: ReportSchemaVersion, SuiteVersion: 3,
 		Model: "m", Quant: "Q4_K_M", ModelSHA256: testSHA, RuntimeBuildID: testBuild, Lane: lane, Target: "llama-server",
+		Preflight: map[string]any{"call_open_token_id": float64(7), "template_renders_tool_calls": true},
 		Cases: []CaseResult{
 			{ID: "t-structural", Group: GroupTools, Kind: KindStructural, Runs: 1, Passes: 1},
 			{ID: "t-sampled", Group: GroupTools, Kind: KindSampled, Runs: 20, Passes: 19},

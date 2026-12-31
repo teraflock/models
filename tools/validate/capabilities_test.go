@@ -51,6 +51,7 @@ func capRepo(t *testing.T, manifests map[string]string, withReport bool, failing
 		SchemaVersion: certification.ReportSchemaVersion, SuiteVersion: 1,
 		Model: "big-vl-70b", Quant: "Q4_K_M", ModelSHA256: capSHA(),
 		RuntimeBuildID: "llamacpp-b13368-1", Lane: "darwin-arm64-metal", Target: "llama-server",
+		Preflight: map[string]any{"call_open_token_id": float64(7), "template_renders_tool_calls": true},
 	}
 	for _, g := range certification.Groups {
 		put(filepath.Join(certification.Dir, "cases", g+".yaml"), "group: "+g+"\ncases:\n  - id: "+strings.ReplaceAll(g, "_", "-")+"-case\n")
