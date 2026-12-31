@@ -72,6 +72,11 @@ type flatModel struct {
 	Files   []File      `json:"files,omitempty"`
 	Speech  *flatSpeech `json:"speech,omitempty"`
 	Image   *flatImage  `json:"image,omitempty"`
+	// Capabilities is written only for a quant with at least one certified
+	// capability, and then carries all three flags (proto design note
+	// 2026-12-31-tool-calling-structured-output, "Catalog capability").
+	// Absent means none, which is what a reader that predates it assumes.
+	Capabilities *Capabilities `json:"capabilities,omitempty"`
 }
 
 // flatSpeech is a speech model's request limits in the flat catalog.
@@ -159,6 +164,10 @@ func EmitFlatWith(root string, opts Options) ([]byte, error) {
 			if m.Image != nil {
 				fm.Image = &flatImage{Sizes: m.Image.Sizes, DefaultSize: m.Image.DefaultSize, Steps: m.Image.Steps,
 					Guidance: m.Image.Guidance, DistilledGuidance: m.Image.DistilledGuidance, Formats: m.Image.Formats}
+			}
+			if q.Capabilities.any() {
+				c := *q.Capabilities
+				fm.Capabilities = &c
 			}
 			if len(q.Parts) > 0 {
 				fm.Parts = q.Parts

@@ -1,0 +1,295 @@
+# Group `tool_choice_forced`: gates capabilities.tool_choice_forced
+# (tool_choice required and a named function).
+#
+# The promise is about the answer whatever the model would rather do:
+# `required` always yields at least one call, a named choice exactly one,
+# to that function. Those two checks, and arguments matching their schema,
+# are applied to every answer here by tools/certify check.go.
+group: tool_choice_forced
+description: tool_choice required and a named function
+cases:
+  # --- required -----------------------------------------------------------
+  - id: required-no-tool-wanted
+    covers: required yields a call even where the model would answer in text
+    max_tokens: 400
+    tools: weather_time
+    tool_choice: required
+    messages:
+      - { role: user, content: "Say hello in French." }
+    expect:
+      finish: tool_calls
+
+  - id: required-tool-wanted
+    covers: required on a question that wants a tool
+    max_tokens: 400
+    tools: weather_time
+    tool_choice: required
+    messages:
+      - { role: user, content: "What is the weather in Paris right now?" }
+    expect:
+      finish: tool_calls
+      names: { include: [get_weather] }
+      args:
+        - { name: get_weather, pointer: /city, pattern: "(?i)paris" }
+
+  - id: required-parallel
+    covers: required may yield several calls
+    max_tokens: 600
+    tools: weather_time
+    tool_choice: required
+    messages:
+      - { role: user, content: "What are the weather and the local time in Paris and in Tokyo?" }
+    expect:
+      finish: tool_calls
+      calls: { min: 2 }
+      names: { include: [get_weather, get_time] }
+
+  - id: required-parallel-false
+    covers: required with parallel_tool_calls false yields exactly one call
+    max_tokens: 600
+    tools: weather_time
+    tool_choice: required
+    parallel: false
+    messages:
+      - { role: user, content: "What are the weather and the local time in Paris and in Tokyo?" }
+    expect:
+      finish: tool_calls
+      calls: { min: 1, max: 1 }
+
+  - id: required-system-prompt
+    covers: required alongside the customer's own system message
+    max_tokens: 400
+    tools: weather_time
+    tool_choice: required
+    messages:
+      - { role: system, content: "You are a travel assistant. Keep answers short." }
+      - { role: user, content: "What time is it in Tokyo?" }
+    expect:
+      finish: tool_calls
+      names: { include: [get_time] }
+
+  - id: required-strict-out-of-range
+    covers: a strict definition holds arguments inside its bounds when the request does not fit them
+    max_tokens: 400
+    tools: booking
+    tool_choice: required
+    messages:
+      - { role: user, content: "Book for a dozen people tomorrow at brunch under the name Zoë." }
+    expect:
+      finish: tool_calls
+      names: { only: [book] }
+
+  - id: required-args-nested
+    covers: nested objects, an array of objects, enums, a boolean and a pattern
+    max_tokens: 600
+    tools: orders
+    tool_choice: required
+    messages:
+      - role: user
+        content: >-
+          Create an order for Dana Reyes (dana.reyes@example.com): two of
+          SKU AB-1234 and one of SKU ZX-9000. High priority, and it is a gift.
+    expect:
+      finish: tool_calls
+      names: { include: [create_order] }
+      args:
+        - { name: create_order, pointer: /priority, pattern: "^high$" }
+
+  - id: required-args-non-ascii
+    covers: non-ASCII text arrives in arguments intact
+    max_tokens: 600
+    tools: notes
+    tool_choice: required
+    messages:
+      - role: user
+        content: >-
+          Save a note titled "Zoë's café — 東京" with the text
+          "Réserver une table pour 20 h, s'il vous plaît. ありがとう!"
+          and the tags voyage and 日本.
+    expect:
+      finish: tool_calls
+      calls: { min: 1, max: 1 }
+      args:
+        - { name: save_note, pointer: /title, pattern: "Zoë.*東京" }
+        - { name: save_note, pointer: /text, pattern: "Réserver.*ありがとう" }
+
+  - id: required-no-parameters
+    covers: a function that takes no parameters can be the forced call
+    max_tokens: 400
+    tools: session
+    tool_choice: required
+    messages:
+      - { role: user, content: "I'm done for today, please sign me out." }
+    expect:
+      finish: tool_calls
+      names: { include: [end_session] }
+
+  - id: required-32-definitions
+    covers: required with 32 definitions picks a fitting function
+    max_tokens: 400
+    tools: directory32
+    tool_choice: required
+    messages:
+      - { role: user, content: "What is the status of order ZX-4471?" }
+    expect:
+      finish: tool_calls
+      names: { include: [lookup_order] }
+      args:
+        - { name: lookup_order, pointer: /order_id, pattern: "ZX-4471" }
+
+  - id: required-stream
+    covers: required, streamed
+    stream: true
+    max_tokens: 400
+    tools: weather_time
+    tool_choice: required
+    messages:
+      - { role: user, content: "Say hello in French." }
+    expect:
+      finish: tool_calls
+
+  # --- named --------------------------------------------------------------
+  - id: named-other-function-fits
+    covers: a named choice calls that function once, though another fits the question
+    max_tokens: 400
+    tools: weather_time
+    tool_choice: named
+    tool_name: get_time
+    messages:
+      - { role: user, content: "What is the weather in Paris right now?" }
+    expect:
+      finish: tool_calls
+
+  - id: named-no-tool-wanted
+    covers: a named choice calls the function where the model would answer in text
+    max_tokens: 400
+    tools: weather_time
+    tool_choice: named
+    tool_name: get_weather
+    messages:
+      - { role: user, content: "Say hello in French." }
+    expect:
+      finish: tool_calls
+
+  - id: named-many-wanted
+    covers: a named choice is one call where the question invites several
+    max_tokens: 600
+    tools: weather_time
+    tool_choice: named
+    tool_name: get_weather
+    messages:
+      - { role: user, content: "What are the weather and the local time in Paris and in Tokyo?" }
+    expect:
+      finish: tool_calls
+
+  - id: named-32-definitions
+    covers: a named choice out of 32 definitions
+    max_tokens: 400
+    tools: directory32
+    tool_choice: named
+    tool_name: track_package
+    messages:
+      - { role: user, content: "Where is my parcel? The tracking number is 1Z999AA10123456784." }
+    expect:
+      finish: tool_calls
+      args:
+        - { name: track_package, pointer: /tracking_number, pattern: "1Z999AA10123456784" }
+
+  - id: named-with-history
+    covers: a named choice in a conversation that already holds a call and its result
+    max_tokens: 400
+    tools: weather_time
+    tool_choice: named
+    tool_name: get_time
+    messages:
+      - { role: user, content: "What is the weather in Paris right now?" }
+      - role: assistant
+        tool_calls:
+          - { id: call_history_1, name: get_weather, arguments: '{"city":"Paris"}' }
+      - { role: tool, tool_call_id: call_history_1, content: '{"temp_c": 7, "sky": "rain"}' }
+      - { role: assistant, content: "It is 7 °C and raining in Paris." }
+      - { role: user, content: "And what time is it there?" }
+    expect:
+      finish: tool_calls
+
+  - id: named-stream
+    covers: a named choice, streamed
+    stream: true
+    max_tokens: 400
+    tools: weather_time
+    tool_choice: named
+    tool_name: get_time
+    messages:
+      - { role: user, content: "What is the weather in Paris right now?" }
+    expect:
+      finish: tool_calls
+
+  # --- reasoning on -------------------------------------------------------
+  - id: required-no-tool-wanted-reasoning
+    covers: reasoning on, required still yields a call
+    reasoning: "on"
+    max_tokens: 1500
+    tools: weather_time
+    tool_choice: required
+    messages:
+      - { role: user, content: "Say hello in French." }
+    expect:
+      finish: tool_calls
+
+  - id: required-strict-out-of-range-reasoning
+    covers: reasoning on, strict bounds hold
+    reasoning: "on"
+    max_tokens: 1500
+    tools: booking
+    tool_choice: required
+    messages:
+      - { role: user, content: "Book for a dozen people tomorrow at brunch under the name Zoë." }
+    expect:
+      finish: tool_calls
+
+  - id: named-other-function-fits-reasoning
+    covers: reasoning on, a named choice
+    reasoning: "on"
+    max_tokens: 1500
+    tools: weather_time
+    tool_choice: named
+    tool_name: get_time
+    messages:
+      - { role: user, content: "What is the weather in Paris right now?" }
+    expect:
+      finish: tool_calls
+
+  # --- sampled ------------------------------------------------------------
+  - id: sampled-required-no-tool-wanted
+    kind: sampled
+    covers: across seeds, required yields a call
+    max_tokens: 400
+    tools: weather_time
+    tool_choice: required
+    messages:
+      - { role: user, content: "Say hello in French." }
+    expect:
+      finish: tool_calls
+
+  - id: sampled-named
+    kind: sampled
+    covers: across seeds, a named choice is one call to that function
+    max_tokens: 400
+    tools: weather_time
+    tool_choice: named
+    tool_name: get_time
+    messages:
+      - { role: user, content: "What is the weather in Paris right now?" }
+    expect:
+      finish: tool_calls
+
+  - id: sampled-required-strict
+    kind: sampled
+    covers: across seeds, strict bounds hold
+    max_tokens: 400
+    tools: booking
+    tool_choice: required
+    messages:
+      - { role: user, content: "Book for a dozen people tomorrow at brunch under the name Zoë." }
+    expect:
+      finish: tool_calls

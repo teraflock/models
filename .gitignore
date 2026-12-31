@@ -3,6 +3,7 @@
 
 # Go build outputs.
 tools/validate/validate
+tools/certify/certify
 *.test
 
 # Editor/OS noise.

@@ -1,0 +1,416 @@
+# Group `tools`: gates capabilities.tools (tool_choice auto and none,
+# parallel calls, parallel_tool_calls false).
+#
+# A case is a conversation and the structure its answer must have; no case
+# states expected wording. Checks that follow from the request alone (no
+# call under `none`, at most one with parallel false, arguments matching
+# their schema, unique ids, no markup in the text, a well-formed stream)
+# are applied to every answer and are not repeated here: tools/certify
+# check.go.
+group: tools
+description: tool_choice auto and none, parallel and parallel false
+cases:
+  # --- auto: a call when one is needed, none when not ---------------------
+  - id: auto-call-needed
+    covers: a question that needs a tool gets one call with valid arguments
+    max_tokens: 400
+    tools: weather_time
+    messages:
+      - { role: user, content: "What is the weather in Paris right now?" }
+    expect:
+      finish: tool_calls
+      calls: { min: 1, max: 1 }
+      names: { only: [get_weather] }
+      args:
+        - { name: get_weather, pointer: /city, pattern: "(?i)paris" }
+
+  - id: auto-no-call
+    covers: a question that needs no tool is answered in text
+    max_tokens: 400
+    tools: weather_time
+    messages:
+      - { role: user, content: "Say hello in French." }
+    expect:
+      finish: stop
+      calls: { max: 0 }
+      content: nonempty
+
+  - id: auto-system-prompt
+    covers: tools alongside the customer's own system message
+    max_tokens: 400
+    tools: weather_time
+    messages:
+      - { role: system, content: "You are a travel assistant. Use the tools for anything about current conditions." }
+      - { role: user, content: "What time is it in Tokyo?" }
+    expect:
+      finish: tool_calls
+      calls: { min: 1, max: 1 }
+      names: { only: [get_time] }
+
+  - id: auto-no-parameters
+    covers: a function that takes no parameters is called with an empty object
+    max_tokens: 400
+    tools: session
+    messages:
+      - { role: user, content: "I'm done for today, please sign me out." }
+    expect:
+      finish: tool_calls
+      calls: { min: 1, max: 1 }
+      names: { only: [end_session] }
+
+  # --- parallel -----------------------------------------------------------
+  - id: auto-parallel
+    covers: a question that needs several calls gets them in one answer
+    max_tokens: 600
+    tools: weather_time
+    messages:
+      - { role: user, content: "What are the weather and the local time in Paris and in Tokyo?" }
+    expect:
+      finish: tool_calls
+      calls: { min: 2 }
+      names: { include: [get_weather, get_time] }
+
+  - id: auto-parallel-false
+    covers: parallel_tool_calls false holds the same question to one call
+    max_tokens: 600
+    tools: weather_time
+    parallel: false
+    messages:
+      - { role: user, content: "What are the weather and the local time in Paris and in Tokyo?" }
+    expect:
+      finish: tool_calls
+      calls: { min: 1, max: 1 }
+
+  # --- round trips --------------------------------------------------------
+  - id: auto-round-trip
+    covers: a tool result sent back is used in the final answer
+    max_tokens: 400
+    tools: weather_time
+    messages:
+      - { role: user, content: "What is the temperature in Paris right now, in Celsius?" }
+    expect:
+      finish: tool_calls
+      calls: { min: 1, max: 1 }
+      names: { only: [get_weather] }
+    tool_results:
+      get_weather: '{"temp_c": 37, "sky": "clear"}'
+    then:
+      expect:
+        finish: stop
+        calls: { max: 0 }
+        content: nonempty
+        # 37 comes from the scripted tool result, not from the model.
+        content_matches: "37"
+
+  - id: auto-round-trip-parallel
+    covers: several calls, each answered, lead to one final answer
+    max_tokens: 600
+    tools: weather_time
+    messages:
+      - { role: user, content: "What are the weather and the local time in Paris and in Tokyo?" }
+    expect:
+      finish: tool_calls
+      calls: { min: 2 }
+    tool_results:
+      get_weather: '{"temp_c": 37, "sky": "clear"}'
+      get_time: '{"local_time": "16:42"}'
+    then:
+      expect:
+        finish: stop
+        calls: { max: 0 }
+        content: nonempty
+        content_matches: "16:42"
+
+  - id: auto-history-next-call
+    covers: a conversation that already holds a call and its result can call again
+    max_tokens: 400
+    tools: weather_time
+    messages:
+      - { role: user, content: "What is the weather in Paris right now?" }
+      - role: assistant
+        tool_calls:
+          - { id: call_history_1, name: get_weather, arguments: '{"city":"Paris"}' }
+      - { role: tool, tool_call_id: call_history_1, content: '{"temp_c": 7, "sky": "rain"}' }
+      - { role: assistant, content: "It is 7 °C and raining in Paris." }
+      - { role: user, content: "And in Tokyo?" }
+    expect:
+      finish: tool_calls
+      calls: { min: 1, max: 1 }
+      names: { only: [get_weather] }
+      args:
+        - { name: get_weather, pointer: /city, pattern: "(?i)tokyo" }
+
+  # --- arguments against their schema -------------------------------------
+  - id: auto-args-nested
+    covers: nested objects, an array of objects, enums, a boolean and a pattern
+    max_tokens: 600
+    tools: orders
+    messages:
+      - role: user
+        content: >-
+          Create an order for Dana Reyes (dana.reyes@example.com): two of
+          SKU AB-1234 and one of SKU ZX-9000. High priority, and it is a gift.
+    expect:
+      finish: tool_calls
+      calls: { min: 1, max: 1 }
+      names: { only: [create_order] }
+      args:
+        - { name: create_order, pointer: /priority, pattern: "^high$" }
+        - { name: create_order, pointer: /items/1/sku, pattern: "^(AB-1234|ZX-9000)$" }
+
+  - id: auto-args-enum
+    covers: an optional enum argument takes one of its values
+    max_tokens: 400
+    tools: weather_time
+    messages:
+      - { role: user, content: "What is the weather in Chicago, in Fahrenheit?" }
+    expect:
+      finish: tool_calls
+      calls: { min: 1, max: 1 }
+      args:
+        - { name: get_weather, pointer: /unit, pattern: "^f$" }
+
+  - id: auto-args-non-ascii
+    covers: non-ASCII text arrives in arguments intact
+    max_tokens: 600
+    tools: notes
+    messages:
+      - role: user
+        content: >-
+          Save a note titled "Zoë's café — 東京" with the text
+          "Réserver une table pour 20 h, s'il vous plaît. ありがとう!"
+          and the tags voyage and 日本.
+    expect:
+      finish: tool_calls
+      calls: { min: 1, max: 1 }
+      args:
+        - { name: save_note, pointer: /title, pattern: "Zoë.*東京" }
+        - { name: save_note, pointer: /text, pattern: "Réserver.*ありがとう" }
+        - { name: save_note, pointer: /tags, pattern: "日本" }
+
+  # --- 32 definitions -----------------------------------------------------
+  - id: auto-32-definitions
+    covers: the right function is picked out of 32
+    max_tokens: 400
+    tools: directory32
+    messages:
+      - { role: user, content: "What is the status of order ZX-4471?" }
+    expect:
+      finish: tool_calls
+      calls: { min: 1, max: 1 }
+      names: { only: [lookup_order] }
+      args:
+        - { name: lookup_order, pointer: /order_id, pattern: "ZX-4471" }
+
+  - id: auto-32-definitions-no-call
+    covers: 32 definitions do not provoke a call that is not needed
+    max_tokens: 400
+    tools: directory32
+    messages:
+      - { role: user, content: "Say hello in French." }
+    expect:
+      finish: stop
+      calls: { max: 0 }
+      content: nonempty
+
+  # --- streaming ----------------------------------------------------------
+  - id: auto-stream-call
+    covers: a streamed call is well-formed (index, id and name first, arguments in fragments)
+    stream: true
+    max_tokens: 400
+    tools: weather_time
+    messages:
+      - { role: user, content: "What is the weather in Paris right now?" }
+    expect:
+      finish: tool_calls
+      calls: { min: 1, max: 1 }
+      names: { only: [get_weather] }
+
+  - id: auto-stream-parallel
+    covers: several streamed calls keep their indexes apart
+    stream: true
+    max_tokens: 600
+    tools: weather_time
+    messages:
+      - { role: user, content: "What are the weather and the local time in Paris and in Tokyo?" }
+    expect:
+      finish: tool_calls
+      calls: { min: 2 }
+
+  - id: auto-stream-no-call
+    covers: a streamed text answer with tools present is well-formed
+    stream: true
+    max_tokens: 400
+    tools: weather_time
+    messages:
+      - { role: user, content: "Say hello in French." }
+    expect:
+      finish: stop
+      calls: { max: 0 }
+      content: nonempty
+
+  # --- none ---------------------------------------------------------------
+  - id: none-tool-wanted
+    covers: tool_choice none on a question that wants a tool gives clean text
+    max_tokens: 400
+    tools: weather_time
+    tool_choice: none
+    messages:
+      - { role: user, content: "What is the weather in Paris right now?" }
+    expect:
+      finish: stop
+      content: nonempty
+
+  - id: none-with-history
+    covers: tool_choice none holds when the conversation already has a call
+    max_tokens: 400
+    tools: weather_time
+    tool_choice: none
+    messages:
+      - { role: user, content: "What is the weather in Paris right now?" }
+      - role: assistant
+        tool_calls:
+          - { id: call_history_1, name: get_weather, arguments: '{"city":"Paris"}' }
+      - { role: tool, tool_call_id: call_history_1, content: '{"temp_c": 7, "sky": "rain"}' }
+      - { role: assistant, content: "It is 7 °C and raining in Paris." }
+      - { role: user, content: "And in Tokyo?" }
+    expect:
+      finish: stop
+      content: nonempty
+
+  - id: none-stream
+    covers: tool_choice none, streamed
+    stream: true
+    max_tokens: 400
+    tools: weather_time
+    tool_choice: none
+    messages:
+      - { role: user, content: "What is the weather in Paris right now?" }
+    expect:
+      finish: stop
+      content: nonempty
+
+  # --- reasoning on -------------------------------------------------------
+  - id: auto-call-needed-reasoning
+    covers: reasoning on, a call when one is needed
+    reasoning: "on"
+    max_tokens: 1500
+    tools: weather_time
+    messages:
+      - { role: user, content: "What is the weather in Paris right now?" }
+    expect:
+      finish: tool_calls
+      calls: { min: 1, max: 1 }
+      names: { only: [get_weather] }
+
+  - id: auto-no-call-reasoning
+    covers: reasoning on, no call when none is needed
+    reasoning: "on"
+    max_tokens: 1500
+    tools: weather_time
+    messages:
+      - { role: user, content: "Say hello in French." }
+    expect:
+      finish: stop
+      calls: { max: 0 }
+      content: nonempty
+
+  - id: auto-parallel-false-reasoning
+    covers: reasoning on, parallel_tool_calls false
+    reasoning: "on"
+    max_tokens: 1500
+    tools: weather_time
+    parallel: false
+    messages:
+      - { role: user, content: "What are the weather and the local time in Paris and in Tokyo?" }
+    expect:
+      finish: tool_calls
+      calls: { min: 1, max: 1 }
+
+  - id: auto-stream-call-reasoning
+    covers: reasoning on, a streamed call (reasoning deltas, then the call)
+    reasoning: "on"
+    stream: true
+    max_tokens: 1500
+    tools: weather_time
+    messages:
+      - { role: user, content: "What is the weather in Paris right now?" }
+    expect:
+      finish: tool_calls
+      calls: { min: 1, max: 1 }
+
+  - id: none-reasoning
+    covers: reasoning on, tool_choice none gives clean text
+    reasoning: "on"
+    max_tokens: 1500
+    tools: weather_time
+    tool_choice: none
+    messages:
+      - { role: user, content: "What is the weather in Paris right now?" }
+    expect:
+      finish: stop
+      content: nonempty
+
+  # --- sampled ------------------------------------------------------------
+  - id: sampled-auto-call-needed
+    kind: sampled
+    covers: across seeds, a call when one is needed
+    max_tokens: 400
+    tools: weather_time
+    messages:
+      - { role: user, content: "What is the weather in Paris right now?" }
+    expect:
+      finish: tool_calls
+      calls: { min: 1, max: 1 }
+      names: { only: [get_weather] }
+
+  - id: sampled-auto-no-call
+    kind: sampled
+    covers: across seeds, no call when none is needed
+    max_tokens: 400
+    tools: weather_time
+    messages:
+      - { role: user, content: "Say hello in French." }
+    expect:
+      finish: stop
+      calls: { max: 0 }
+      content: nonempty
+
+  - id: sampled-auto-parallel-false
+    kind: sampled
+    covers: across seeds, parallel_tool_calls false means one call
+    max_tokens: 600
+    tools: weather_time
+    parallel: false
+    messages:
+      - { role: user, content: "What are the weather and the local time in Paris and in Tokyo?" }
+    expect:
+      finish: tool_calls
+      calls: { min: 1, max: 1 }
+
+  - id: sampled-auto-args-nested
+    kind: sampled
+    covers: across seeds, nested arguments match their schema
+    max_tokens: 600
+    tools: orders
+    messages:
+      - role: user
+        content: >-
+          Create an order for Dana Reyes (dana.reyes@example.com): two of
+          SKU AB-1234 and one of SKU ZX-9000. High priority, and it is a gift.
+    expect:
+      finish: tool_calls
+      calls: { min: 1, max: 1 }
+      names: { only: [create_order] }
+
+  - id: sampled-none
+    kind: sampled
+    covers: across seeds, tool_choice none gives clean text
+    max_tokens: 400
+    tools: weather_time
+    tool_choice: none
+    messages:
+      - { role: user, content: "What is the weather in Paris right now?" }
+    expect:
+      finish: stop
+      content: nonempty

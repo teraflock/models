@@ -2,8 +2,6 @@ package main
 
 import (
 	"bytes"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -16,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
+	"github.com/teraflock/models/tools/validate/certification"
 	"gopkg.in/yaml.v3"
 )
 
@@ -84,7 +83,10 @@ type Quant struct {
 	MinVRAMMB int64               `yaml:"min_vram_mb"`
 	MinRAMMB  int64               `yaml:"min_ram_mb"`
 	TokS      map[string]Envelope `yaml:"tok_s_estimates"`
-	Notes     string              `yaml:"notes"`
+	// Capabilities are the certified capability flags of this quant
+	// (capabilities.go). Absent means none.
+	Capabilities *Capabilities `yaml:"capabilities"`
+	Notes        string        `yaml:"notes"`
 }
 
 // Part is one pinned file of a multi-file artifact. Field names match
@@ -214,11 +216,13 @@ var mmprojRE = regexp.MustCompile(`^mmproj.*\.gguf$`)
 // models. It is derived, never hand-written into a manifest, and is only
 // meaningful when every part hash is real (no TODO-verify).
 func CompositeSHA256(parts []Part) string {
-	h := sha256.New()
-	for _, p := range parts {
-		h.Write([]byte(p.SHA256))
+	hashes := make([]string, len(parts))
+	for i, p := range parts {
+		hashes[i] = p.SHA256
 	}
-	return hex.EncodeToString(h.Sum(nil))
+	// One definition, shared with the certification suite, whose reports
+	// are keyed by this value.
+	return certification.CompositeSHA256(hashes)
 }
 
 // moeNameRE is the naming convention every Mixture-of-Experts release in
@@ -311,6 +315,7 @@ func RunWith(root string, opts Options) ([]string, error) {
 		issues = append(issues, fmt.Sprintf("%s: no catalog manifests found", catDir))
 	}
 	seen := map[string]string{}
+	var loaded []loadedManifest
 	for _, path := range catFiles {
 		raw, generic, err := loadYAML(path)
 		if err != nil {
@@ -336,6 +341,7 @@ func RunWith(root string, opts Options) ([]string, error) {
 		for _, is := range CheckManifest(m, sets) {
 			issues = append(issues, fmt.Sprintf("%s: %s", path, is))
 		}
+		loaded = append(loaded, loadedManifest{Path: path, Manifest: m})
 		if opts.Release {
 			rel := ReleaseIssues(m)
 			// Catch-all for a placeholder the struct walk cannot see (a
@@ -349,6 +355,13 @@ func RunWith(root string, opts Options) ([]string, error) {
 			}
 		}
 	}
+
+	// Capability flags against the certification reports (capabilities.go).
+	capIssues, err := CheckCapabilities(root, loaded)
+	if err != nil {
+		return nil, fmt.Errorf("certification: %w", err)
+	}
+	issues = append(issues, capIssues...)
 	return issues, nil
 }
 

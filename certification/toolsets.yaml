@@ -1,0 +1,203 @@
+# Tool definitions the cases send, by name. Public, like the cases: these
+# are requests, not expected answers.
+#
+# Parameter schemas use only what the runtime enforces (design note,
+# "Schemas"); the loader refuses `not`, `patternProperties` and a remote
+# `$ref` here as it does in a response schema.
+toolsets:
+  # The spike's pair (runtimes#23).
+  weather_time:
+    - name: get_weather
+      description: Current weather for a city
+      parameters:
+        type: object
+        properties:
+          city: { type: string }
+          unit: { type: string, enum: [c, f] }
+        required: [city]
+    - name: get_time
+      description: Current local time for a city
+      parameters:
+        type: object
+        properties:
+          city: { type: string }
+        required: [city]
+
+  # A strict definition whose bounds the usual request does not fit (a
+  # dozen people, brunch): the arguments must still land inside them.
+  booking:
+    - name: book
+      description: Book a table
+      strict: true
+      parameters:
+        type: object
+        properties:
+          people: { type: integer, minimum: 1, maximum: 8 }
+          when: { type: string, enum: [lunch, dinner] }
+          name: { type: string }
+        required: [people, when, name]
+        additionalProperties: false
+
+  # Nested objects, an array of objects with bounds, enums, a boolean and
+  # a pattern, in one set of arguments.
+  orders:
+    - name: create_order
+      description: Create a customer order
+      parameters:
+        type: object
+        properties:
+          customer:
+            type: object
+            properties:
+              name: { type: string, minLength: 1 }
+              email: { type: string }
+            required: [name, email]
+            additionalProperties: false
+          items:
+            type: array
+            minItems: 1
+            maxItems: 10
+            items:
+              type: object
+              properties:
+                sku: { type: string, pattern: "^[A-Z]{2}-[0-9]{4}$" }
+                quantity: { type: integer, minimum: 1 }
+              required: [sku, quantity]
+              additionalProperties: false
+          priority: { type: string, enum: [low, normal, high] }
+          gift: { type: boolean }
+        required: [customer, items, priority, gift]
+        additionalProperties: false
+    - name: get_order_status
+      description: Status of an existing order
+      parameters:
+        type: object
+        properties:
+          order_id: { type: string }
+        required: [order_id]
+
+  # Non-ASCII text has to survive the trip into arguments.
+  notes:
+    - name: save_note
+      description: Save a note
+      parameters:
+        type: object
+        properties:
+          title: { type: string }
+          text: { type: string }
+          tags:
+            type: array
+            items: { type: string }
+        required: [title, text]
+        additionalProperties: false
+
+  # A function with no parameters at all.
+  session:
+    - name: end_session
+      description: End the current session and sign the user out
+    - name: get_weather
+      description: Current weather for a city
+      parameters:
+        type: object
+        properties:
+          city: { type: string }
+        required: [city]
+
+  # 32 definitions at once.
+  directory32:
+    - name: convert_currency
+      description: Convert an amount of money between two currencies
+      parameters: {"type": "object", "properties": {"amount": {"type": "number"}, "from_currency": {"type": "string"}, "to_currency": {"type": "string"}}, "required": ["amount", "from_currency", "to_currency"], "additionalProperties": false}
+    - name: get_stock_price
+      description: Latest share price for a ticker symbol
+      parameters: {"type": "object", "properties": {"ticker": {"type": "string"}}, "required": ["ticker"], "additionalProperties": false}
+    - name: translate_text
+      description: Translate text into another language
+      parameters: {"type": "object", "properties": {"text": {"type": "string"}, "target_language": {"type": "string"}}, "required": ["text", "target_language"], "additionalProperties": false}
+    - name: search_flights
+      description: Search flights between two airports on a date
+      parameters: {"type": "object", "properties": {"origin": {"type": "string"}, "destination": {"type": "string"}, "date": {"type": "string", "format": "date"}}, "required": ["origin", "destination", "date"], "additionalProperties": false}
+    - name: book_hotel
+      description: Book a hotel room
+      parameters: {"type": "object", "properties": {"city": {"type": "string"}, "nights": {"type": "integer", "minimum": 1}, "guests": {"type": "integer", "minimum": 1}}, "required": ["city", "nights", "guests"], "additionalProperties": false}
+    - name: send_email
+      description: Send an email
+      parameters: {"type": "object", "properties": {"to": {"type": "string"}, "subject": {"type": "string"}, "body": {"type": "string"}}, "required": ["to", "subject", "body"], "additionalProperties": false}
+    - name: create_calendar_event
+      description: Create a calendar event
+      parameters: {"type": "object", "properties": {"title": {"type": "string"}, "start": {"type": "string"}, "duration_minutes": {"type": "integer", "minimum": 1}}, "required": ["title", "start", "duration_minutes"], "additionalProperties": false}
+    - name: set_reminder
+      description: Set a reminder
+      parameters: {"type": "object", "properties": {"text": {"type": "string"}, "when": {"type": "string"}}, "required": ["text", "when"], "additionalProperties": false}
+    - name: get_time
+      description: Current local time for a city
+      parameters: {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"], "additionalProperties": false}
+    - name: get_weather
+      description: Current weather for a city
+      parameters: {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"], "additionalProperties": false}
+    - name: calculate
+      description: Evaluate an arithmetic expression
+      parameters: {"type": "object", "properties": {"expression": {"type": "string"}}, "required": ["expression"], "additionalProperties": false}
+    - name: search_web
+      description: Search the web
+      parameters: {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"], "additionalProperties": false}
+    - name: get_news_headlines
+      description: Top news headlines for a topic
+      parameters: {"type": "object", "properties": {"topic": {"type": "string"}}, "required": ["topic"], "additionalProperties": false}
+    - name: lookup_order
+      description: Look up the status of a customer order by its order id
+      parameters: {"type": "object", "properties": {"order_id": {"type": "string"}}, "required": ["order_id"], "additionalProperties": false}
+    - name: cancel_order
+      description: Cancel a customer order
+      parameters: {"type": "object", "properties": {"order_id": {"type": "string"}, "reason": {"type": "string"}}, "required": ["order_id", "reason"], "additionalProperties": false}
+    - name: refund_payment
+      description: Refund a payment
+      parameters: {"type": "object", "properties": {"payment_id": {"type": "string"}, "amount": {"type": "number"}}, "required": ["payment_id", "amount"], "additionalProperties": false}
+    - name: create_ticket
+      description: Open a support ticket
+      parameters: {"type": "object", "properties": {"subject": {"type": "string"}, "priority": {"type": "string", "enum": ["low", "normal", "high"]}}, "required": ["subject", "priority"], "additionalProperties": false}
+    - name: list_files
+      description: List the files in a folder
+      parameters: {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"], "additionalProperties": false}
+    - name: read_file
+      description: Read a text file
+      parameters: {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"], "additionalProperties": false}
+    - name: write_file
+      description: Write a text file
+      parameters: {"type": "object", "properties": {"path": {"type": "string"}, "content": {"type": "string"}}, "required": ["path", "content"], "additionalProperties": false}
+    - name: run_sql
+      description: Run a read-only SQL query
+      parameters: {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"], "additionalProperties": false}
+    - name: get_user_profile
+      description: Fetch a user's profile
+      parameters: {"type": "object", "properties": {"user_id": {"type": "string"}}, "required": ["user_id"], "additionalProperties": false}
+    - name: update_user_email
+      description: Change a user's email address
+      parameters: {"type": "object", "properties": {"user_id": {"type": "string"}, "email": {"type": "string"}}, "required": ["user_id", "email"], "additionalProperties": false}
+    - name: get_exchange_rate
+      description: Exchange rate between two currencies
+      parameters: {"type": "object", "properties": {"base": {"type": "string"}, "quote": {"type": "string"}}, "required": ["base", "quote"], "additionalProperties": false}
+    - name: define_word
+      description: Dictionary definition of a word
+      parameters: {"type": "object", "properties": {"word": {"type": "string"}}, "required": ["word"], "additionalProperties": false}
+    - name: get_directions
+      description: Directions between two places
+      parameters: {"type": "object", "properties": {"origin": {"type": "string"}, "destination": {"type": "string"}, "mode": {"type": "string", "enum": ["walk", "drive", "transit"]}}, "required": ["origin", "destination", "mode"], "additionalProperties": false}
+    - name: find_restaurants
+      description: Find restaurants in a city
+      parameters: {"type": "object", "properties": {"city": {"type": "string"}, "cuisine": {"type": "string"}}, "required": ["city", "cuisine"], "additionalProperties": false}
+    - name: play_music
+      description: Play a song
+      parameters: {"type": "object", "properties": {"title": {"type": "string"}, "artist": {"type": "string"}}, "required": ["title", "artist"], "additionalProperties": false}
+    - name: set_thermostat
+      description: Set the thermostat
+      parameters: {"type": "object", "properties": {"celsius": {"type": "number", "minimum": 5, "maximum": 30}}, "required": ["celsius"], "additionalProperties": false}
+    - name: toggle_light
+      description: Turn a light on or off
+      parameters: {"type": "object", "properties": {"room": {"type": "string"}, "on": {"type": "boolean"}}, "required": ["room", "on"], "additionalProperties": false}
+    - name: get_battery_level
+      description: Battery level of a device
+      parameters: {"type": "object", "properties": {"device": {"type": "string"}}, "required": ["device"], "additionalProperties": false}
+    - name: track_package
+      description: Track a parcel by its tracking number
+      parameters: {"type": "object", "properties": {"tracking_number": {"type": "string"}}, "required": ["tracking_number"], "additionalProperties": false}

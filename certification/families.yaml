@@ -1,0 +1,13 @@
+# Chat-template families, keyed by a manifest's `family`: the token that
+# opens a tool call in the template's markup. Forbidding that token is how
+# a node keeps `tool_choice: none` on llama.cpp (the runtime alone leaks
+# the markup as text), and flockd carries the same table.
+#
+# An entry is added by a run, not by reading a model card: `certify run`
+# asks the model to tokenize the string and fails every `none` case unless
+# it is exactly one token. A family with no entry cannot earn `tools`.
+families:
+  qwen4:
+    call_open_token: "<tool_call>"
+  qwen3.6:
+    call_open_token: "<tool_call>"

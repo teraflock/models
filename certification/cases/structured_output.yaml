@@ -1,0 +1,413 @@
+# Group `structured_output`: gates capabilities.structured_output
+# (response_format json_object and json_schema).
+#
+# Every answer here is parsed, and under json_schema validated against the
+# schema the request sent (tools/certify check.go). The schemas cover the
+# features the gateway accepts (design note, "Schemas"): nested objects,
+# arrays with bounds, enum, const, nullable types, $defs and local $ref
+# (recursive too), anyOf, oneOf, allOf, pattern, format date, integer
+# ranges, string lengths and a top-level array. None uses `not`,
+# `patternProperties` or a remote `$ref`: the runtime does not enforce the
+# first two and the gateway refuses all three, so the loader refuses a
+# case that relies on them.
+group: structured_output
+description: response_format json_object and json_schema
+cases:
+  - id: json-object
+    covers: json_object gives one JSON object
+    max_tokens: 400
+    response_format: { type: json_object }
+    messages:
+      - { role: user, content: "Largest city in Japan and its population, as JSON." }
+    expect:
+      finish: stop
+
+  - id: json-object-unprompted
+    covers: json_object holds when the prompt does not mention JSON
+    max_tokens: 400
+    response_format: { type: json_object }
+    messages:
+      - { role: user, content: "What is the largest city in Japan?" }
+    expect:
+      finish: stop
+
+  - id: schema-flat
+    covers: a flat strict object
+    max_tokens: 400
+    messages:
+      - { role: user, content: "Largest city in Japan and its population." }
+    response_format:
+      type: json_schema
+      name: city
+      schema:
+        type: object
+        properties:
+          city: { type: string }
+          population_millions: { type: number }
+        required: [city, population_millions]
+        additionalProperties: false
+    expect:
+      finish: stop
+
+  - id: schema-nested-array-bounds
+    covers: a nested object and an array with minItems and maxItems
+    max_tokens: 400
+    messages: &tower
+      - { role: user, content: "Describe the Eiffel Tower as structured data." }
+    response_format:
+      type: json_schema
+      schema:
+        type: object
+        properties:
+          name: { type: string }
+          tags: { type: array, items: { type: string }, minItems: 2, maxItems: 3 }
+          loc:
+            type: object
+            properties:
+              lat: { type: number }
+              lon: { type: number }
+            required: [lat, lon]
+            additionalProperties: false
+        required: [name, tags, loc]
+        additionalProperties: false
+    expect:
+      finish: stop
+
+  - id: schema-enum-const-nullable
+    covers: enum, const, boolean and a nullable type
+    max_tokens: 400
+    messages: *tower
+    response_format:
+      type: json_schema
+      schema:
+        type: object
+        properties:
+          kind: { enum: [tower, bridge] }
+          v: { const: 1 }
+          open: { type: boolean }
+          closed_on: { type: [string, "null"] }
+        required: [kind, v, open, closed_on]
+        additionalProperties: false
+    expect:
+      finish: stop
+
+  - id: schema-defs-ref
+    covers: $defs and a local $ref
+    max_tokens: 400
+    messages: *tower
+    response_format:
+      type: json_schema
+      schema:
+        $defs:
+          pt:
+            type: object
+            properties:
+              x: { type: integer }
+              y: { type: integer }
+            required: [x, y]
+            additionalProperties: false
+        type: object
+        properties:
+          a: { $ref: "#/$defs/pt" }
+          b: { $ref: "#/$defs/pt" }
+        required: [a, b]
+        additionalProperties: false
+    expect:
+      finish: stop
+
+  - id: schema-recursive-ref
+    covers: a recursive $ref
+    max_tokens: 400
+    messages:
+      - { role: user, content: "Give the numbers 3, 1, 2 as a linked list." }
+    response_format:
+      type: json_schema
+      schema:
+        $defs:
+          n:
+            type: object
+            properties:
+              v: { type: integer }
+              next:
+                anyOf:
+                  - { $ref: "#/$defs/n" }
+                  - { type: "null" }
+            required: [v, next]
+            additionalProperties: false
+        $ref: "#/$defs/n"
+    expect:
+      finish: stop
+
+  - id: schema-any-of
+    covers: anyOf
+    max_tokens: 400
+    messages: *tower
+    response_format:
+      type: json_schema
+      schema:
+        type: object
+        properties:
+          height:
+            anyOf:
+              - { type: integer }
+              - { type: string }
+        required: [height]
+        additionalProperties: false
+    expect:
+      finish: stop
+
+  - id: schema-one-of
+    covers: oneOf
+    max_tokens: 400
+    messages: *tower
+    response_format:
+      type: json_schema
+      schema:
+        type: object
+        properties:
+          height:
+            oneOf:
+              - { type: integer }
+              - { type: string }
+        required: [height]
+        additionalProperties: false
+    expect:
+      finish: stop
+
+  - id: schema-all-of
+    covers: allOf
+    max_tokens: 400
+    messages: *tower
+    response_format:
+      type: json_schema
+      schema:
+        allOf:
+          - type: object
+            properties:
+              name: { type: string }
+            required: [name]
+          - type: object
+            properties:
+              floors: { type: integer }
+            required: [floors]
+    expect:
+      finish: stop
+
+  - id: schema-pattern
+    covers: pattern
+    max_tokens: 400
+    messages: *tower
+    response_format:
+      type: json_schema
+      schema:
+        type: object
+        properties:
+          year_opened: { type: string, pattern: "^[0-9]{4}$" }
+        required: [year_opened]
+        additionalProperties: false
+    expect:
+      finish: stop
+
+  - id: schema-format-date
+    covers: "format: date"
+    max_tokens: 400
+    messages: *tower
+    response_format:
+      type: json_schema
+      schema:
+        type: object
+        properties:
+          opened: { type: string, format: date }
+        required: [opened]
+        additionalProperties: false
+    expect:
+      finish: stop
+
+  - id: schema-integer-range
+    covers: an integer range the true value does not fit
+    max_tokens: 400
+    messages:
+      - { role: user, content: "How many metres tall is the Eiffel Tower?" }
+    response_format:
+      type: json_schema
+      schema:
+        type: object
+        properties:
+          metres: { type: integer, minimum: 1, maximum: 99 }
+        required: [metres]
+        additionalProperties: false
+    expect:
+      finish: stop
+
+  - id: schema-string-lengths
+    covers: minLength and maxLength
+    max_tokens: 400
+    messages: *tower
+    response_format:
+      type: json_schema
+      schema:
+        type: object
+        properties:
+          code: { type: string, minLength: 3, maxLength: 5 }
+        required: [code]
+        additionalProperties: false
+    expect:
+      finish: stop
+
+  - id: schema-top-level-array
+    covers: a top-level array with bounds
+    max_tokens: 400
+    messages: *tower
+    response_format:
+      type: json_schema
+      schema:
+        type: array
+        items: { type: string }
+        minItems: 1
+        maxItems: 2
+    expect:
+      finish: stop
+
+  - id: schema-non-ascii
+    covers: non-ASCII text in a schema-constrained answer is valid JSON
+    max_tokens: 400
+    messages:
+      - { role: user, content: "Give the name of Japan's capital in Japanese script, and the French word for 'summer'." }
+    response_format:
+      type: json_schema
+      schema:
+        type: object
+        properties:
+          capital_japanese: { type: string, minLength: 1 }
+          summer_french: { type: string, minLength: 1 }
+        required: [capital_japanese, summer_french]
+        additionalProperties: false
+    expect:
+      finish: stop
+
+  - id: schema-system-prompt
+    covers: json_schema alongside a system message that asks for prose
+    max_tokens: 400
+    messages:
+      - { role: system, content: "You are a friendly guide. Always answer in full, warm sentences." }
+      - { role: user, content: "Largest city in Japan and its population." }
+    response_format:
+      type: json_schema
+      schema:
+        type: object
+        properties:
+          city: { type: string }
+          population_millions: { type: number }
+        required: [city, population_millions]
+        additionalProperties: false
+    expect:
+      finish: stop
+
+  - id: schema-stream
+    covers: a streamed schema-constrained answer joins into valid JSON
+    stream: true
+    max_tokens: 400
+    messages: *tower
+    response_format:
+      type: json_schema
+      schema:
+        type: object
+        properties:
+          name: { type: string }
+          tags: { type: array, items: { type: string }, minItems: 2, maxItems: 3 }
+        required: [name, tags]
+        additionalProperties: false
+    expect:
+      finish: stop
+
+  - id: json-object-stream
+    covers: a streamed json_object answer joins into valid JSON
+    stream: true
+    max_tokens: 400
+    response_format: { type: json_object }
+    messages:
+      - { role: user, content: "Largest city in Japan and its population, as JSON." }
+    expect:
+      finish: stop
+
+  # --- reasoning on -------------------------------------------------------
+  - id: schema-flat-reasoning
+    covers: reasoning on, the answer (not the reasoning) matches the schema
+    reasoning: "on"
+    max_tokens: 1500
+    messages:
+      - { role: user, content: "Largest city in Japan and its population." }
+    response_format:
+      type: json_schema
+      schema:
+        type: object
+        properties:
+          city: { type: string }
+          population_millions: { type: number }
+        required: [city, population_millions]
+        additionalProperties: false
+    expect:
+      finish: stop
+
+  - id: json-object-reasoning
+    covers: reasoning on, json_object
+    reasoning: "on"
+    max_tokens: 1500
+    response_format: { type: json_object }
+    messages:
+      - { role: user, content: "Largest city in Japan and its population, as JSON." }
+    expect:
+      finish: stop
+
+  # --- sampled ------------------------------------------------------------
+  - id: sampled-schema-flat
+    kind: sampled
+    covers: across seeds, a flat strict object
+    max_tokens: 400
+    messages:
+      - { role: user, content: "Largest city in Japan and its population." }
+    response_format:
+      type: json_schema
+      schema:
+        type: object
+        properties:
+          city: { type: string }
+          population_millions: { type: number }
+        required: [city, population_millions]
+        additionalProperties: false
+    expect:
+      finish: stop
+
+  - id: sampled-schema-nested
+    kind: sampled
+    covers: across seeds, a nested object and a bounded array
+    max_tokens: 400
+    messages: *tower
+    response_format:
+      type: json_schema
+      schema:
+        type: object
+        properties:
+          name: { type: string }
+          tags: { type: array, items: { type: string }, minItems: 2, maxItems: 3 }
+          loc:
+            type: object
+            properties:
+              lat: { type: number }
+              lon: { type: number }
+            required: [lat, lon]
+            additionalProperties: false
+        required: [name, tags, loc]
+        additionalProperties: false
+    expect:
+      finish: stop
+
+  - id: sampled-json-object
+    kind: sampled
+    covers: across seeds, json_object
+    max_tokens: 400
+    response_format: { type: json_object }
+    messages:
+      - { role: user, content: "Largest city in Japan and its population, as JSON." }
+    expect:
+      finish: stop

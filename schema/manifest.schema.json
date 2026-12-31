@@ -383,6 +383,25 @@
             "cpu-avx2": { "$ref": "#/$defs/envelope" }
           }
         },
+        "capabilities": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Optional, chat models only. What this quant is certified for (proto design note 2026-12-31-tool-calling-structured-output). Per quant, because quantisation changes how reliably a model writes a call. Absent, or a flag absent, means false. A flag is set by a certification run, never by hand: the validator rejects a true flag that has no passing report under certification/reports/ for this artifact, the policy's runtime build and every required lane (README, \"Certification\").",
+          "properties": {
+            "tools": {
+              "type": "boolean",
+              "description": "Tool calling with tool_choice auto and none, parallel calls and parallel_tool_calls false."
+            },
+            "tool_choice_forced": {
+              "type": "boolean",
+              "description": "tool_choice required and a named function."
+            },
+            "structured_output": {
+              "type": "boolean",
+              "description": "response_format json_object and json_schema."
+            }
+          }
+        },
         "notes": { "type": "string" }
       }
     },

@@ -1,0 +1,47 @@
+# Certification policy: what a capability flag has to rest on.
+# Read by tools/validate (a true flag with no matching passing report is an
+# error) and tools/certify (which writes the reports and the flags).
+# README, "Certification".
+
+# Bump when a change to the cases changes what passing means (a case
+# added, removed, or made stricter). Every report from an older version
+# then certifies nothing, and the flags it carried fail validation until
+# the suite is rerun. Rewording a `covers` line does not need a bump.
+suite_version: 1
+
+# The runtime build the catalog's flags are certified on: the one nodes
+# run. A new build resets certification, as it resets fingerprint
+# coverage: change this line when a runtime is promoted, and every flag
+# without a passing report on the new build fails validation until
+# `certify apply` clears it or a run earns it back.
+runtime_build: llamacpp-b13368-1
+
+# The lanes (os-arch-accel, as the runtimes repo names them) a group must
+# pass on before its flag may be true. The design note's rule is "every
+# lane the runtime build ships". Today this list is the Mac lane ONLY,
+# because a Mac is the only hardware the suite has been run on: no CUDA,
+# Vulkan, CPU or Windows lane has been tested, and a flag set under this
+# list says nothing about them. Add a lane here once there is a machine to
+# run it on; every flag then needs a report from that lane too.
+#
+# Shipped by llamacpp builds and NOT required yet (not run anywhere):
+#   linux-amd64-cuda12, linux-amd64-vulkan, linux-amd64-cpu-avx2,
+#   linux-arm64-cpu, windows-amd64-cpu-avx2, windows-amd64-cuda12
+required_lanes:
+  - darwin-arm64-metal
+
+# Target kinds whose reports count. "llama-server": the suite builds each
+# request the way flockd does. "openai": a flockd local API or the mesh
+# does; that is the authoritative path once flockd serves tools.
+targets:
+  - llama-server
+  - openai
+
+# Sampled cases: one run per seed (1..repeats) at `temperature`, and a
+# case passes when at least min_pass_rate of its runs do. The catalog has
+# no per-model default temperature (the gateway sends 0 when a customer
+# sets none), so the suite fixes one here; 0.7 is a common client default.
+sampled:
+  temperature: 0.7
+  repeats: 20
+  min_pass_rate: 0.95

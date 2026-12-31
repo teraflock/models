@@ -1,0 +1,263 @@
+name: certify
+
+# Run the tool-calling and structured-output certification suite
+# (README, "Certification") against real models, and open a pull request
+# that sets or clears catalog capability flags from the fresh reports.
+#
+# Two ways in, one job:
+#   - workflow_dispatch with `models`: certify those now. This is what the
+#     admin console calls (control-plane#92), and what a person runs after
+#     adding a model.
+#   - the nightly schedule, or a dispatch with `models` empty: every chat
+#     quant that has no current report on this runner's lane (no report,
+#     another suite version, a partial run, or a re-pinned artifact).
+#     A report that is current is not redone nightly; name the model in a
+#     dispatch to rerun it.
+#
+# NOT SWITCHED ON. This needs a machine that does not exist as a runner
+# today: the org's only self-hosted runners (labels self-hosted, linux,
+# x64, dellboy; used by app's image build) are not known to have a GPU, a
+# runtime build or any model file. Until the repository variable
+# CERTIFY_RUNNER_READY is "true" the schedule does nothing and a dispatch
+# fails with a message saying so. To switch it on:
+#
+#   1. Register a self-hosted runner with the label `certify` on a machine
+#      that can hold the models (a GPU or Apple Silicon box), and keep on
+#      it:
+#        <runtimes dir>/<runtime build id>/llama-server
+#            the runtime build under test, unpacked as released
+#        <models dir>/<model id>-<quant lowercased>/<files>
+#            each quant's files under their upstream names, the layout of
+#            ~/.teraflock/models. Files are hashed against the catalog
+#            before every run; a quant whose directory is absent is
+#            skipped (or fails the run, if it was asked for by name).
+#      Do not use a machine whose flockd is serving the mesh unless it has
+#      memory for a second copy of the model: the job starts its own
+#      llama-server.
+#   2. Set repository variables:
+#        CERTIFY_RUNNER_READY = true
+#        CERTIFY_LANE         = the runner's lane, os-arch-accel, as the
+#                               runtimes repo names it (linux-amd64-cuda12,
+#                               darwin-arm64-metal)
+#        CERTIFY_RUNTIMES_DIR, CERTIFY_MODELS_DIR = the two directories
+#   3. Allow GitHub Actions to create pull requests (repository settings,
+#      Actions, Workflow permissions). A pull request opened with the
+#      workflow's own token does not start ci.yml; the job therefore runs
+#      the catalog validator itself before it opens one. Use an app token
+#      instead if CI on the pull request is wanted.
+#
+# One lane per runner. A second lane is a second runner with its own
+# CERTIFY_LANE (a matrix over runner labels, when there is one); a flag
+# only needs it once certification/policy.yaml lists the lane as required.
+
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: >-
+          Comma-separated model ids (qwen4-35b-a3b: every quant) or
+          id:QUANT pairs (qwen4-35b-a3b:Q4_K_M). Empty: every chat quant
+          with no current report on this lane.
+        required: false
+        default: ""
+      runtime_build:
+        description: >-
+          Runtime build id to certify on (llamacpp-b13368-1). Empty: the
+          one in certification/policy.yaml. Flags only follow reports for
+          the policy's build; another build is how a runtime is checked
+          before it is promoted.
+        required: false
+        default: ""
+  schedule:
+    - cron: "23 2 * * *" # nightly, 02:23 UTC
+
+permissions:
+  contents: read
+
+# One run at a time: the runner holds one model in memory.
+concurrency:
+  group: certify
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.gate.outputs.ready }}
+    steps:
+      - id: gate
+        env:
+          READY: ${{ vars.CERTIFY_RUNNER_READY }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$READY" == "true" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "ready=false" >> "$GITHUB_OUTPUT"
+          msg="No certification runner is set up (repository variable CERTIFY_RUNNER_READY is not \"true\"). See the header of .github/workflows/certify.yml."
+          echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$EVENT" == "workflow_dispatch" ]]; then
+            # Someone asked for a run: say plainly that none happened.
+            echo "::error::$msg"
+            exit 1
+          fi
+
+  certify:
+    needs: gate
+    if: needs.gate.outputs.ready == 'true'
+    runs-on: [self-hosted, certify]
+    timeout-minutes: 720
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      CERTIFY_LANE: ${{ vars.CERTIFY_LANE }}
+      CERTIFY_RUNTIMES_DIR: ${{ vars.CERTIFY_RUNTIMES_DIR }}
+      CERTIFY_MODELS_DIR: ${{ vars.CERTIFY_MODELS_DIR }}
+      # Inputs reach the shell as environment, never as script text.
+      INPUT_MODELS: ${{ inputs.models }}
+      INPUT_RUNTIME_BUILD: ${{ inputs.runtime_build }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+          cache-dependency-path: |
+            tools/validate/go.sum
+            tools/certify/go.sum
+
+      - name: run the suite
+        working-directory: tools/certify
+        run: |
+          set -euo pipefail
+          : "${CERTIFY_LANE:?set the repository variable CERTIFY_LANE}"
+          : "${CERTIFY_RUNTIMES_DIR:?set the repository variable CERTIFY_RUNTIMES_DIR}"
+          : "${CERTIFY_MODELS_DIR:?set the repository variable CERTIFY_MODELS_DIR}"
+
+          go build -o "$RUNNER_TEMP/certify" .
+          certify="$RUNNER_TEMP/certify"
+          "$certify" lint -root ../..
+
+          build="$INPUT_RUNTIME_BUILD"
+          if [[ -z "$build" ]]; then
+            build="$("$certify" policy -root ../.. | sed -n 's/^runtime_build=//p')"
+          fi
+          [[ "$build" =~ ^[a-z0-9]+-b[0-9]+-[0-9]+$ ]] || { echo "::error::runtime build '$build' is not a build id"; exit 1; }
+          server="$CERTIFY_RUNTIMES_DIR/$build/llama-server"
+          [[ -x "$server" ]] || { echo "::error::no llama-server at $server"; exit 1; }
+
+          # The work list: "model QUANT" lines.
+          explicit=0
+          if [[ -n "${INPUT_MODELS// /}" ]]; then
+            explicit=1
+            "$certify" list -root ../.. > "$RUNNER_TEMP/all.txt"
+            : > "$RUNNER_TEMP/work.txt"
+            IFS=',' read -ra asked <<< "$INPUT_MODELS"
+            for item in "${asked[@]}"; do
+              item="${item//[[:space:]]/}"
+              [[ -z "$item" ]] && continue
+              [[ "$item" =~ ^[a-z0-9][a-z0-9.-]*(:[A-Za-z0-9_-]+)?$ ]] || { echo "::error::'$item' is not a model id or id:QUANT"; exit 1; }
+              model="${item%%:*}"; quant=""
+              [[ "$item" == *:* ]] && quant="${item#*:}"
+              found="$(awk -v m="$model" -v q="$quant" '$1 == m && (q == "" || toupper($2) == toupper(q))' "$RUNNER_TEMP/all.txt")"
+              [[ -n "$found" ]] || { echo "::error::'$item' is not a pinned chat model in the catalog"; exit 1; }
+              echo "$found" >> "$RUNNER_TEMP/work.txt"
+            done
+          else
+            "$certify" list -root ../.. -missing "$CERTIFY_LANE" -runtime-build "$build" > "$RUNNER_TEMP/work.txt"
+          fi
+          sort -u -o "$RUNNER_TEMP/work.txt" "$RUNNER_TEMP/work.txt"
+
+          failed=0
+          {
+            echo "## Certification on $CERTIFY_LANE, $build"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+          while read -r model quant; do
+            [[ -z "$model" ]] && continue
+            dir="$CERTIFY_MODELS_DIR/$model-$(echo "$quant" | tr '[:upper:]' '[:lower:]')"
+            if [[ ! -d "$dir" ]]; then
+              if [[ "$explicit" == 1 ]]; then
+                echo "- $model $quant: **not run**, the runner has no $dir" >> "$GITHUB_STEP_SUMMARY"
+                failed=1
+              else
+                echo "- $model $quant: skipped, the runner does not hold it" >> "$GITHUB_STEP_SUMMARY"
+              fi
+              continue
+            fi
+            echo "::group::$model $quant"
+            # A model that fails cases is a report (exit 0). A non-zero
+            # exit means the run itself broke: no report, and the job
+            # fails after the others have had their turn.
+            if "$certify" run -root ../.. -target llama-server \
+                 -llama-server "$server" -models-dir "$CERTIFY_MODELS_DIR" \
+                 -model "$model" -quant "$quant" -runtime-build "$build" -lane "$CERTIFY_LANE" \
+                 > "$RUNNER_TEMP/out.txt" 2> "$RUNNER_TEMP/log.txt"; then
+              cat "$RUNNER_TEMP/log.txt" "$RUNNER_TEMP/out.txt"
+              {
+                echo "- $model $quant"
+                echo '  ```'
+                sed -e 's/^/  /' "$RUNNER_TEMP/out.txt"
+                echo '  ```'
+              } >> "$GITHUB_STEP_SUMMARY"
+            else
+              cat "$RUNNER_TEMP/log.txt" "$RUNNER_TEMP/out.txt"
+              echo "- $model $quant: **the run failed** (no report): $(tail -n 1 "$RUNNER_TEMP/log.txt")" >> "$GITHUB_STEP_SUMMARY"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done < "$RUNNER_TEMP/work.txt"
+          echo "CERTIFY_FAILED=$failed" >> "$GITHUB_ENV"
+          echo "CERTIFY_BUILD=$build" >> "$GITHUB_ENV"
+
+      - name: set and clear flags from the reports
+        working-directory: tools/certify
+        run: |
+          set -euo pipefail
+          {
+            echo
+            echo "### Flags"
+            echo '```'
+            "$RUNNER_TEMP/certify" apply -root ../..
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: validate the catalog
+        working-directory: tools/validate
+        run: go run . -root ../..
+
+      - name: open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git add -A certification/reports catalog
+          if git diff --cached --quiet; then
+            echo "Nothing changed: no pull request." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch="certify/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -q -m "certification: reports and flags from run ${GITHUB_RUN_ID} (${CERTIFY_LANE}, ${CERTIFY_BUILD})"
+          git push -q origin "$branch"
+          {
+            echo "Reports from [certify run ${GITHUB_RUN_ID}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}) on lane \`${CERTIFY_LANE}\`, runtime build \`${CERTIFY_BUILD}\`."
+            echo
+            echo "Capability flags in \`catalog/\` were set and cleared by \`certify apply\` from the reports in this branch; nothing was edited by hand. The catalog validator passed on this tree."
+            echo
+            echo "Review: the flags changed are the ones the run summary lists, and a cleared flag has a failing case you can read in its report."
+          } > "$RUNNER_TEMP/pr.md"
+          gh pr create --base "${GITHUB_REF_NAME}" --head "$branch" \
+            --title "certification: ${CERTIFY_LANE}, ${CERTIFY_BUILD} (run ${GITHUB_RUN_ID})" \
+            --body-file "$RUNNER_TEMP/pr.md" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: fail if a run broke
+        if: env.CERTIFY_FAILED == '1'
+        run: |
+          echo "::error::at least one requested model was not run or its run broke; see the summary"
+          exit 1

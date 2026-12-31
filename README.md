@@ -15,6 +15,8 @@ fingerprints/prompts/         public challenge prompt sets
 schema/manifest.schema.json   JSON Schema for catalog manifests
 schema/fingerprint-prompts.schema.json
 tools/validate/               Go validator (schema + cross-checks), run in CI
+certification/                tool-calling / structured-output cases, policy and reports
+tools/certify/                the certification runner
 ```
 
 ## Catalog manifests
@@ -303,6 +305,194 @@ Sets are versioned (`fp-gen-v1`, `fp-gen-v2`, `fp-embed-v1`,
 `fp-decision-v1`) and rotated by publishing a new set and flipping
 `fingerprint_set_id` in the manifests.
 
+## Certification
+
+A chat quant says what it can be trusted with in `capabilities`:
+
+```yaml
+quants:
+  - quant: Q4_K_M
+    capabilities: # set by `certify apply` from certification/reports, never by hand
+      tools: true              # tool_choice auto and none, parallel calls
+      tool_choice_forced: true # tool_choice required and a named function
+      structured_output: true  # response_format json_object and json_schema
+```
+
+Absent means false, and the flags are per quant because quantisation changes
+how reliably a model writes a call. The flat catalog carries the same
+object on the quant's record (omitted when no flag is set); the gateway
+refuses a request for a capability the model does not have. The contract
+is the proto design note `2026-12-31-tool-calling-structured-output`.
+
+**A flag is set by a test run, never by hand.** The validator rejects a
+true flag that has no matching passing report, in every mode, not only
+`-release`: a flag has no draft state, and a wrong one reaches the staging
+catalog on the next merge.
+
+```
+certification/
+  policy.yaml      suite version, runtime build, required lanes, the sampled bar
+  families.yaml    per template family: the token that opens a tool call
+  toolsets.yaml    the function definitions the cases send
+  cases/<flag>.yaml            the cases that gate each flag
+  reports/<model>/<quant>/<runtime build>-<lane>.json
+tools/certify/     the runner (`certify run | apply | list | lint | policy`)
+```
+
+### What a run does
+
+A case is a scripted conversation and the structure its answer must have:
+a call when one is needed and none when not, every `tool_choice` mode,
+parallel calls and `parallel_tool_calls: false`, a tool result sent back,
+streaming, arguments checked against their JSON Schema (nested objects,
+enums, arrays, non-ASCII text), 32 definitions at once, reasoning on and
+off, `json_object`, and `json_schema` across the schema features the
+gateway accepts. Cases never state expected wording; like the fingerprint
+prompts they are public, and unlike fingerprints there are no private
+expected outputs, because every check is on shape.
+
+- **Structural** cases run once at temperature 0 and must pass.
+- **Sampled** cases run once per seed (20 seeds) at temperature 0.7, and a
+  case passes when at least 95 percent of its runs do: 19 of 20. The
+  catalog has no per-model default temperature, so `policy.yaml` fixes
+  one.
+- A flag's **group** passes when every one of its cases does.
+
+Checks that follow from the request are applied to every answer, whatever
+the case says: no call under `none`, at least one under `required`,
+exactly one to the named function, at most one with parallel off, calls
+only to defined functions with unique ids and arguments that match their
+schema, no tool or reasoning markup in the text, JSON that matches the
+response schema, and a well-formed stream (`tools/certify/check.go`,
+`sse.go`).
+
+The suite does not rely on `not`, `patternProperties` or a remote `$ref`:
+the runtime accepts the first two without enforcing them and the gateway
+refuses all three, so a case or tool definition that uses one does not
+load.
+
+### Targets
+
+A node answers a tool request in two ways, and certification tests what a
+customer gets:
+
+- `-target llama-server` talks straight to a llama-server and builds each
+  request **the way flockd does** (`tools/certify/target_llama.go`):
+  llama-server's own `tools` for `auto`; for `none`, the definitions stay
+  in the prompt and the family's call-opening token is forbidden; for
+  `required` and a named function, no `tools` at all but schema-constrained
+  output that is turned back into calls. The runtime alone keeps none of
+  those three promises. This target mirrors the daemon; if flockd's
+  construction changes, that file changes with it.
+- `-target openai` sends each request as a customer writes it to any
+  OpenAI-compatible base URL: a flockd local API or the mesh
+  (`CERTIFY_API_KEY` in the environment for a key). It works around
+  nothing, so it tests the daemon's own code. Once flockd serves tools
+  this is the authoritative path; until then reports come from the
+  `llama-server` target.
+
+Same cases, same checks, both targets; a report records which one it used.
+
+### Certifying a model
+
+Against a llama-server that already holds the model (for a quant flockd
+is serving, `ps -axo command | grep llama-server` shows the port):
+
+```sh
+cd tools/certify
+go run . run -target llama-server -url http://127.0.0.1:<port> \
+    -model qwen4-35b-a3b -quant Q4_K_M -lane darwin-arm64-metal
+go run . apply                              # set and clear flags from the reports
+cd ../validate && go run . -root ../..      # catalog OK
+```
+
+Or let it start the server, on a machine with the runtime and the files
+on disk (it hashes the files against the catalog first):
+
+```sh
+go run . run -llama-server ~/.teraflock/runtimes/llamacpp-b13368-1/llama-server \
+    -models-dir ~/.teraflock/models \
+    -model qwen3.6-35b-a3b -quant Q4_K_M -lane darwin-arm64-metal
+```
+
+A run takes six to ten minutes for a 35B MoE on an M3 Max and prints each
+case as it goes. It writes
+`certification/reports/<model>/<quant>/<runtime build>-<lane>.json`;
+commit the report with the flags. `-runtime-build` defaults to the
+policy's. `-groups` and `-cases` narrow a run for debugging; the report
+is then marked partial and certifies nothing. With `-url` the suite
+cannot hash what the server loaded: it refuses a server whose `/props`
+names another file, and the rest is on whoever starts the run.
+
+A new model or quant enters the catalog with no flags and gains them by a
+run. A model whose template family is not in `families.yaml` cannot pass
+the `none` cases: add its call-opening token there (the run checks it is
+exactly one token in the model's vocabulary).
+
+### How a flag matches a report
+
+A report is keyed by `(model sha256, quant, runtime build id)`, the key
+fingerprints use, plus the lane. The sha256 is the artifact's: the file's,
+or for a sharded quant the composite id the flat catalog writes. A flag is
+accepted when, for **every lane in `policy.yaml` `required_lanes`**, the
+file at the path above exists for the policy's `runtime_build` and:
+
+- its `model_sha256` is what the catalog pins for the quant;
+- it is a full run of the current `suite_version` on an accepted target;
+- it holds a passing result for every case the group has today.
+
+The validator recomputes the verdict from the per-case results; the
+summary in the report is for people.
+
+### The lane caveat
+
+The rule is "every lane the runtime build ships". **Today
+`required_lanes` is `darwin-arm64-metal` only, because a Mac is the only
+hardware the suite has been run on.** No CUDA, Vulkan, CPU or Windows
+lane has been tested, and a flag set today says nothing about them: a
+quantised model can write a call correctly on Metal and differently on
+another backend. When a machine for another lane exists, run the suite
+there, commit its reports, and add the lane to `required_lanes`; from
+then on every flag needs both.
+
+### What a failing case means, and how flags get cleared
+
+A failing case is in the report with its seed and reasons, and a short
+excerpt of what came back, for example
+`tool_choice names get_time: 2 calls, expected exactly one`. It means a
+customer sending that request would get an answer that breaks the API's
+promise, so the group's flag stays (or becomes) false. The other flags
+are independent. Rerun one case with `-cases <id>` to look at it; do not
+edit the flag.
+
+Flags are cleared by the same command that sets them. `certify apply`
+makes every chat quant's flags say what the reports say, so a flag goes
+away when:
+
+- a rerun fails a case in its group;
+- the artifact is re-pinned (the report no longer matches the sha256;
+  the validator also asks for the stale report to be rerun or deleted);
+- `runtime_build` in `policy.yaml` moves to a build with no passing
+  report. A new runtime build resets certification as it resets
+  fingerprint coverage, so promoting a runtime needs a passing report for
+  every certified model on the new build first;
+- `suite_version` is bumped because a case was added or made stricter;
+- a lane is added to `required_lanes`.
+
+In each case the validator fails until `certify apply` has been run (or
+the missing report exists), so a stale flag cannot be merged.
+
+### Scheduled and on-demand runs
+
+`.github/workflows/certify.yml` runs the same command on a self-hosted
+runner and opens a pull request with the reports and the flag changes:
+nightly for every chat quant with no current report on the runner's lane,
+and on demand (`workflow_dispatch`, input `models`) for one or more named
+models, which is what the admin console starts. **It is not switched on:**
+no runner with a GPU, a runtime build and model files exists yet. The
+workflow's header lists what to set up; until then the schedule does
+nothing and a dispatch fails with a message that says so.
+
 ## Validation
 
 ```sh
@@ -334,6 +524,13 @@ sha256, any part, any mmproj, any file of an image model) is reported as an
 issue and `-emit-flat` refuses to write. Without `-release` an unverified quant is merely left out
 of the emitted catalog. CI runs the release check on every branch as an
 informational step so a PR can see what would block a tag.
+
+Capability flags are held against the certification reports in every
+mode: a true `capabilities` flag with no matching passing report, a flag
+on anything but a chat model, a malformed or misfiled report, and a
+report for an artifact the catalog no longer pins are all issues (see
+[Certification](#certification)). `cd tools/certify && go test ./... &&
+go run . lint` checks the suite itself.
 
 ## Publishing
 
@@ -462,6 +659,9 @@ what is servable; `TERAFLOCK_CATALOG_REF` overrides that deliberately
    a commit, and the memory figures are measured
    (see [Speech and image models](#speech-and-image-models)).
 8. `cd tools/validate && go run . -root ../..` must print `catalog OK`.
+9. A chat model that should serve tools or structured output: leave
+   `capabilities` out, and earn the flags with a certification run once a
+   node holds the model (see [Certification](#certification)).
 
 ### Quant names and publishers
 
