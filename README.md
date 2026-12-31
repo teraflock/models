@@ -345,11 +345,25 @@ A case is a scripted conversation and the structure its answer must have:
 a call when one is needed and none when not, every `tool_choice` mode,
 parallel calls and `parallel_tool_calls: false`, a tool result sent back,
 streaming, arguments checked against their JSON Schema (nested objects,
-enums, arrays, non-ASCII text), 32 definitions at once, reasoning on and
-off, `json_object`, and `json_schema` across the schema features the
+enums, arrays, non-ASCII text), 32 definitions at once, reasoning off,
+left to the default and asked for, `json_object`, and `json_schema` across
+the schema features the
 gateway accepts. Cases never state expected wording; like the fingerprint
 prompts they are public, and unlike fingerprints there are no private
 expected outputs, because every check is on shape.
+
+A case says what the customer's request says about reasoning:
+`reasoning: off` (`reasoning_effort: "none"`, and what a case gets when it
+does not say), `default` (the request names no effort) or `low`
+(`reasoning_effort: "low"`). With no effort named the model reasons as its
+template defaults to, except under a forced tool choice (`required` or a
+named function), which a node serves with reasoning off: the call's shape
+is already fixed, and a model that reasons at length can spend the token
+cap before the call begins. A request that names an effort keeps it. So
+the `tool_choice_forced` group has cases with no effort named, which is
+what most clients send, and cases that ask for `low` with a 4000-token
+cap; a model that cannot reason briefly and then call within that cap
+fails them.
 
 - **Structural** cases run once at temperature 0 and must pass.
 - **Sampled** cases run once per seed (20 seeds) at temperature 0.7, and a
@@ -388,7 +402,9 @@ customer gets:
   text, since the customer never sees it; for
   `required` and a named function, no `tools` at all but schema-constrained
   output that is turned back into calls. The runtime alone keeps none of
-  those three promises. This target mirrors the daemon; if flockd's
+  those three promises. It also applies the daemon's reasoning default
+  for a forced choice; the `openai` target sends nothing for it, so there
+  the daemon's own default is what is tested. This target mirrors the daemon; if flockd's
   construction changes, that file changes with it.
 - `-target openai` sends each request as a customer writes it to any
   OpenAI-compatible base URL: a flockd local API or the mesh

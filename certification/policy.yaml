@@ -7,12 +7,17 @@
 # added, removed, or made stricter). Every report from an older version
 # then certifies nothing, and the flags it carried fail validation until
 # the suite is rerun. Rewording a `covers` line does not need a bump.
-suite_version: 2
+suite_version: 3
 #   2 (2026-12-31): `tool_choice: none` is built as flockd PR 84 builds it (no
 #     `tools`, definitions as system text, opener and closer forbidden,
 #     spelled-out markers stripped) and checked as its live test checks it;
 #     four `none` cases added. A version-1 report describes a request
 #     nodes no longer send.
+#   3 (2026-12-31): a forced tool choice that names no reasoning effort is
+#     served with reasoning off (flockd PR 85). The forced group's
+#     reasoning cases ask for effort "low" explicitly, with a 4000-token
+#     cap; four cases that name no effort added, and the sampled forced
+#     cases name none.
 
 # The runtime build the catalog's flags are certified on: the one nodes
 # run. A new build resets certification, as it resets fingerprint

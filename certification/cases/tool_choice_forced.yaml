@@ -224,11 +224,68 @@ cases:
     expect:
       finish: tool_calls
 
-  # --- reasoning on -------------------------------------------------------
-  - id: required-no-tool-wanted-reasoning
-    covers: reasoning on, required still yields a call
+  # --- no reasoning effort named ------------------------------------------
+  # What most clients send. A node serves a forced choice with reasoning
+  # off unless the request names an effort: the call's shape is fixed, and
+  # reasoning first can spend the token cap before the call begins.
+  - id: required-no-tool-wanted-default-effort
+    covers: no effort named, required yields a call within an ordinary cap
     reasoning: default
-    max_tokens: 1500
+    max_tokens: 400
+    tools: weather_time
+    tool_choice: required
+    messages:
+      - { role: user, content: "Say hello in French." }
+    expect:
+      finish: tool_calls
+
+  - id: required-strict-out-of-range-default-effort
+    covers: no effort named, strict bounds hold
+    reasoning: default
+    max_tokens: 400
+    tools: booking
+    tool_choice: required
+    messages:
+      - { role: user, content: "Book for a dozen people tomorrow at brunch under the name Zoë." }
+    expect:
+      finish: tool_calls
+
+  - id: named-other-function-fits-default-effort
+    covers: no effort named, a named choice
+    reasoning: default
+    max_tokens: 400
+    tools: weather_time
+    tool_choice: named
+    tool_name: get_time
+    messages:
+      - { role: user, content: "What is the weather in Paris right now?" }
+    expect:
+      finish: tool_calls
+
+  - id: required-stream-default-effort
+    covers: no effort named, required, streamed
+    reasoning: default
+    stream: true
+    max_tokens: 400
+    tools: weather_time
+    tool_choice: required
+    messages:
+      - { role: user, content: "Say hello in French." }
+    expect:
+      finish: tool_calls
+
+  # --- reasoning asked for ------------------------------------------------
+  # reasoning_effort "low", as a customer who wants reasoning before a
+  # forced call would write it; the effort is kept. The cap is 4000
+  # tokens: the reasoning is unconstrained and comes out of the same cap
+  # as the call, a call here is under 100 tokens, and a low-effort
+  # deliberation that has not finished in several thousand is not one a
+  # customer's cap would survive either. A model that cannot reason and
+  # then call within it fails, and the flag with it.
+  - id: required-no-tool-wanted-reasoning
+    covers: reasoning asked for (low), required still yields a call
+    reasoning: low
+    max_tokens: 4000
     tools: weather_time
     tool_choice: required
     messages:
@@ -237,9 +294,9 @@ cases:
       finish: tool_calls
 
   - id: required-strict-out-of-range-reasoning
-    covers: reasoning on, strict bounds hold
-    reasoning: default
-    max_tokens: 1500
+    covers: reasoning asked for (low), strict bounds hold
+    reasoning: low
+    max_tokens: 4000
     tools: booking
     tool_choice: required
     messages:
@@ -248,9 +305,9 @@ cases:
       finish: tool_calls
 
   - id: named-other-function-fits-reasoning
-    covers: reasoning on, a named choice
-    reasoning: default
-    max_tokens: 1500
+    covers: reasoning asked for (low), a named choice
+    reasoning: low
+    max_tokens: 4000
     tools: weather_time
     tool_choice: named
     tool_name: get_time
@@ -262,6 +319,7 @@ cases:
   # --- sampled ------------------------------------------------------------
   - id: sampled-required-no-tool-wanted
     kind: sampled
+    reasoning: default
     covers: across seeds, required yields a call
     max_tokens: 400
     tools: weather_time
@@ -273,6 +331,7 @@ cases:
 
   - id: sampled-named
     kind: sampled
+    reasoning: default
     covers: across seeds, a named choice is one call to that function
     max_tokens: 400
     tools: weather_time
@@ -285,6 +344,7 @@ cases:
 
   - id: sampled-required-strict
     kind: sampled
+    reasoning: default
     covers: across seeds, strict bounds hold
     max_tokens: 400
     tools: booking
