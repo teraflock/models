@@ -31,18 +31,43 @@ suite_version: 4
 runtime_build: llamacpp-b13368-1
 
 # The lanes (os-arch-accel, as the runtimes repo names them) a group must
-# pass on before its flag may be true. The design note's rule is "every
-# lane the runtime build ships". Today this list is the Mac lane ONLY,
-# because a Mac is the only hardware the suite has been run on: no CUDA,
-# Vulkan, CPU or Windows lane has been tested, and a flag set under this
-# list says nothing about them. Add a lane here once there is a machine to
-# run it on; every flag then needs a report from that lane too.
+# pass on before its flag may be true.
 #
-# Shipped by llamacpp builds and NOT required yet (not run anywhere):
+# Lane rule, decided 2027-01-01 (docs issue 55): a model is certified by
+# ONE full run on any one lane, and each lane a runtime build ships gets a
+# conformance run on a small model for every new build. The full run says
+# what the model can do; the conformance run says the build's tool-call
+# parser, template handling and grammar sampling work on that backend.
+# Not every model on every lane: the parser and templates are the same
+# code everywhere, and the hosted-runner CPU lanes matched the Mac on all
+# but two cases of one small model.
+#
+# The full-run lane is the Mac lane, the only hardware the suite has had
+# full runs on. Conformance runs are evidence, not a gate (the
+# certify-lanes workflow covers the three CPU lanes); CUDA and Vulkan have
+# not been run anywhere yet.
+#
+# Shipped by llamacpp builds, conformance only:
 #   linux-amd64-cuda12, linux-amd64-vulkan, linux-amd64-cpu-avx2,
 #   linux-arm64-cpu, windows-amd64-cpu-avx2, windows-amd64-cuda12
 required_lanes:
   - darwin-arm64-metal
+
+# Cases every report must run and record, but whose failure does not keep
+# the group's flag from being true. Decided 2027-01-01 (docs issue 55):
+# the forced group's explicit-reasoning cases do not gate
+# tool_choice_forced. A forced choice that names no reasoning effort is
+# served with reasoning off, and that is the request the flag promises.
+# A customer who also asks for reasoning has asked the model to think
+# before a call whose shape is already fixed; how well a model does that
+# inside the token cap is reported, not promised.
+#
+# No suite_version bump: no request and no check changed, so a version-4
+# report holds exactly the results this list is read against.
+advisory_cases:
+  - required-no-tool-wanted-reasoning
+  - required-strict-out-of-range-reasoning
+  - named-other-function-fits-reasoning
 
 # Target kinds whose reports count. "llama-server": the suite builds each
 # request the way flockd does. "openai": a flockd local API or the mesh
