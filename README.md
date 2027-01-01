@@ -363,7 +363,9 @@ cap before the call begins. A request that names an effort keeps it. So
 the `tool_choice_forced` group has cases with no effort named, which is
 what most clients send, and cases that ask for `low` with a 4000-token
 cap; a model that cannot reason briefly and then call within that cap
-fails them.
+fails them. Those explicit-effort cases are advisory (`advisory_cases` in
+`certification/policy.yaml`): every report must run and record them, but a
+failure does not keep `tool_choice_forced` from being true.
 
 - **Structural** cases run once at temperature 0 and must pass.
 - **Sampled** cases run once per seed (20 seeds) at temperature 0.7, and a

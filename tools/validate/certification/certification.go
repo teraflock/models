@@ -62,6 +62,11 @@ type Policy struct {
 	// RequiredLanes are the lanes (os-arch-accel, as the runtimes repo
 	// names them) a group must pass on before its flag may be true.
 	RequiredLanes []string `yaml:"required_lanes"`
+	// AdvisoryCases are case ids that every report must still run and
+	// record, but whose failure does not keep the group's flag from being
+	// true. The list is a decision about what a flag promises, written
+	// down with its reason in policy.yaml.
+	AdvisoryCases []string `yaml:"advisory_cases"`
 	// Targets are the target kinds whose reports count.
 	Targets []string `yaml:"targets"`
 	Sampled Sampled  `yaml:"sampled"`
@@ -244,6 +249,7 @@ func Load(root string) (*Store, []string, error) {
 	}
 	s.Cases = cases
 	issues = append(issues, caseIssues...)
+	issues = append(issues, prefix(filepath.Join(Dir, "policy.yaml"), checkAdvisory(s.Policy.AdvisoryCases, cases))...)
 
 	reports, reportIssues, err := loadReports(root)
 	if err != nil {
@@ -252,6 +258,40 @@ func Load(root string) (*Store, []string, error) {
 	s.Reports = reports
 	issues = append(issues, reportIssues...)
 	return s, issues, nil
+}
+
+// checkAdvisory holds the advisory list to the suite: an id that names no
+// case would silently stop meaning anything after a rename, and a group
+// whose every case is advisory would be certified by nothing.
+func checkAdvisory(ids []string, cases []CaseRef) []string {
+	var out []string
+	group := map[string]string{}
+	total := map[string]int{}
+	for _, c := range cases {
+		group[c.ID] = c.Group
+		total[c.Group]++
+	}
+	seen := map[string]bool{}
+	advisory := map[string]int{}
+	for _, id := range ids {
+		g, ok := group[id]
+		switch {
+		case !ok:
+			out = append(out, fmt.Sprintf("advisory case %q is not a case in the suite", id))
+		case seen[id]:
+			out = append(out, fmt.Sprintf("advisory case %q is listed twice", id))
+		default:
+			advisory[g]++
+		}
+		seen[id] = true
+	}
+	for g, n := range advisory {
+		if n == total[g] {
+			out = append(out, fmt.Sprintf("every case in group %s is advisory: nothing would certify it", g))
+		}
+	}
+	sort.Strings(out)
+	return out
 }
 
 func checkPolicy(p Policy) []string {
@@ -529,6 +569,8 @@ func (s *Store) reportCertifies(r *LoadedReport, group string, want []CaseRef, s
 			missing = append(missing, c.ID)
 		case res.Group != c.Group || res.Kind != c.Kind:
 			failed = append(failed, c.ID+" (recorded as "+res.Group+"/"+res.Kind+")")
+		case contains(s.Policy.AdvisoryCases, c.ID):
+			// Run and recorded, which is all an advisory case owes.
 		case !CasePassed(res, s.Policy.Sampled):
 			failed = append(failed, fmt.Sprintf("%s (%d/%d)", c.ID, res.Passes, res.Runs))
 		}
